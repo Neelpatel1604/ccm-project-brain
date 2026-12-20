@@ -6,7 +6,7 @@ import json
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from ccm_brain.graph.auth import GraphAuthError, acquire_token
 from ccm_brain.graph.settings import GRAPH_ROOT, drive_kind, site
@@ -18,6 +18,11 @@ class GraphClientError(Exception):
         self.status = status
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class GraphClient:
     def __init__(self, token_provider: Callable[[], str | None] | None = None) -> None:
         self.token_provider = token_provider or acquire_token
@@ -27,7 +32,44 @@ class GraphClient:
         return json.loads(payload.decode("utf-8") or "{}")
 
     def get_text(self, path: str) -> str:
+        if path.endswith("/content"):
+            return self._download_text(path)
         return self._request("GET", path).decode("utf-8")
+
+    def _download_text(self, path: str) -> str:
+        token = self.token_provider()
+        if not token:
+            raise GraphAuthError("Microsoft Graph is not signed in.")
+        url = path if path.startswith("http") else f"{GRAPH_ROOT}{path}"
+        request = Request(url, headers={"Authorization": f"Bearer {token}"}, method="GET")
+        opener = build_opener(_NoRedirect)
+        try:
+            with opener.open(request, timeout=30) as response:
+                return response.read().decode("utf-8")
+        except HTTPError as exc:
+            if exc.code in {301, 302, 303, 307, 308}:
+                location = exc.headers.get("Location")
+                if not location:
+                    raise GraphClientError(
+                        f"Microsoft Graph GET {path} redirected without a download URL.",
+                        status=exc.code,
+                    ) from exc
+                try:
+                    with urlopen(location, timeout=30) as response:
+                        return response.read().decode("utf-8")
+                except HTTPError as download_exc:
+                    detail = download_exc.read().decode("utf-8", errors="replace")
+                    raise GraphClientError(
+                        f"Microsoft Graph download failed: {download_exc.code} {detail[:300]}",
+                        status=download_exc.code,
+                    ) from download_exc
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise GraphClientError(
+                f"Microsoft Graph GET {path} failed: {exc.code} {detail[:300]}",
+                status=exc.code,
+            ) from exc
+        except URLError as exc:
+            raise GraphClientError(f"Microsoft Graph request failed: {exc.reason}") from exc
 
     def put_bytes(self, path: str, content: bytes, content_type: str) -> dict[str, Any]:
         payload = self._request("PUT", path, content, content_type)
