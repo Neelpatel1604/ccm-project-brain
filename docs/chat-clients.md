@@ -39,4 +39,4 @@ That command uses an MCP client to call the same tools a chat host would call.
 4. Summarize yesterday's coordination meeting into action items.
 5. Which structural deficiencies are still open?
 
-Draft RFI waits for slice 04. Finance refusal waits for slice 05.
+Also show draft RFI, finance refusal, and chat feedback. `python -m ccm_brain demo-run` checks those beats locally.

@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 08 Power Platform design is on branch `v1/08-power-platform-design`. Demo pack is next.
+Status: V1 slice 09 demo pack is on branch `v1/09-demo-pack`. V1 is not marked done until this slice is merged.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -12,6 +12,8 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Job description](docs/JD.md) - posting text used for the proposal
 - [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
 - [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
+- [Architecture](docs/architecture.md) - diagram, connectors, SharePoint Graph path
+- [Governance](docs/governance.md) - access, finance wall, writes, audit, honesty
 - [Auth stub](docs/auth-stub.md) - Entra SSO delegated flow, demo user switch
 - [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
 - [Copilot path](docs/copilot-path.md) - documented, admin setup not done
@@ -22,6 +24,8 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Measurement dashboard](docs/measurement.md)
 - [Power Automate SLA flow](docs/power-automate-sla.md)
 - [Power Apps daily report form](docs/power-apps-daily-report.md)
+- [Pilot plan](docs/pilot-plan.md)
+- [Pilot proposal](docs/pilot-proposal.md)
 
 ## Synthetic data
 
@@ -29,9 +33,31 @@ Pier 12 Tower lives in `data/`. See `data/README.md`. Demo clock is 2026-12-19.
 
 Finance tables in `data/projects/pier-12-tower/finance/` are synthetic and restricted. `get_job_cost_summary` refuses non-approved users and does not return raw rows.
 
+## Architecture
+
+```mermaid
+flowchart TD
+  user[User in Cursor or Claude]
+  mcp[CCM Project Brain MCP server]
+  tools[Cited tools]
+  files[Synthetic Pier 12 Tower files]
+  pages[FastAPI pages]
+
+  user --> mcp --> tools --> files
+  user --> pages --> tools
+```
+
+Chat hosts call the local MCP server. Tools read synthetic SharePoint or Procore files through connector classes. FastAPI serves drafts, audit, feedback, measurement, and the daily report mock. Details: `docs/architecture.md`.
+
+## SharePoint Graph path
+
+Production path: the user signs in with Entra ID, the MCP server calls Microsoft Graph with delegated permissions, and the AI sees only files that person can already open. No app-only god-mode access.
+
+Demo path: local SharePoint-like folders, simulated Graph responses, and `CCM_DEMO_USER`. See `docs/auth-stub.md` and `docs/governance.md`.
+
 ## Run locally
 
-```bash
+```powershell
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -43,12 +69,14 @@ python -m ccm_brain call draft_rfi --question "What is the required parkade ramp
 python -m ccm_brain api
 $env:CCM_DEMO_USER = "jordan.hale"
 python -m ccm_brain call get_job_cost_summary
+$env:CCM_DEMO_USER = "maya.chen"
 python -m ccm_brain call submit_feedback --tool-name get_open_rfis --rating 5 --comment "Cited overdue RFIs clearly."
 python -m ccm_brain measure
 python -m ccm_brain call trigger_flow --flow-name rfi_sla_reminder
+python -m ccm_brain demo-run
 ```
 
-Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`. Measurement: `http://127.0.0.1:8000/measurement`.
+Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`. Measurement: `http://127.0.0.1:8000/measurement`. Daily report mock: `http://127.0.0.1:8000/power-apps/daily-report`.
 
 Uses per tool come from the audit log. Ratings come from feedback. Time saved is an estimate against a stated manual baseline and is labeled as synthetic demo numbers.
 
@@ -68,6 +96,14 @@ V1 chat client for this demo: Cursor MCP, with Claude Desktop using the same std
 
 Copilot federated connectors need a Copilot licence and tenant admin setup. That path is documented in `docs/copilot-path.md` and is not configured in this repo.
 
+## Honesty
+
+- Synthetic Pier 12 Tower data only. No CCM tenant files.
+- Finance is restricted and refused for non-approved users.
+- Copilot admin setup is not done.
+- The daily report page is a mock, not a shipped Power Apps app.
+- Blender MCP already exists as a separate tool. This repo does not build it and does not connect it in V1.
+
 ## Next
 
-Build V1 from `docs/versions/v1/`, one slice at a time. Do not start V2 until V1 is done.
+Merge slice 09 after the demo pack is checked. Do not start V2 until V1 is done.

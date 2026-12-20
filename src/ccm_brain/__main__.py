@@ -13,6 +13,7 @@ def main() -> None:
     sub.add_parser("api", help="Run the FastAPI wrapper on http://127.0.0.1:8000")
     sub.add_parser("chat-check", help="Call the five V1 chat questions through an MCP client")
     sub.add_parser("measure", help="Print the measurement snapshot")
+    sub.add_parser("demo-run", help="Print the V1 demo beats")
 
     call = sub.add_parser("call", help="Call one read tool and print JSON")
     call.add_argument("tool")
@@ -62,6 +63,13 @@ def main() -> None:
         report = anyio.run(run_chat_check)
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
+        raise SystemExit(0 if report["passed"] else 1)
+
+    if args.command == "demo-run":
+        from ccm_brain.demo_run import format_demo, run_demo
+
+        report = run_demo()
+        sys.stdout.write(format_demo(report))
         raise SystemExit(0 if report["passed"] else 1)
 
     result = _dispatch(args)

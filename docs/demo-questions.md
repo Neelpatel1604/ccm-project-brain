@@ -9,3 +9,5 @@ Ask these in Cursor or Claude after the MCP server is connected.
 5. Which structural deficiencies are still open?
 
 Each answer should cite a source file. If a record is missing, the tool should say not found.
+
+Also show draft RFI approval, finance refusal, and chat feedback onto the board. `python -m ccm_brain demo-run` checks those beats locally.
