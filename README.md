@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 04 draft RFI and audit log are on branch `v1/04-draft-rfi-audit`. Finance refusal is next.
+Status: V1 slice 05 finance refusal is on branch `v1/05-finance-refusal`. Feedback board is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -17,10 +17,13 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Copilot path](docs/copilot-path.md) - documented, admin setup not done
 - [Demo questions](docs/demo-questions.md)
 - [Draft RFI and audit](docs/draft-rfi.md)
+- [Finance refusal](docs/finance-refusal.md)
 
 ## Synthetic data
 
 Pier 12 Tower lives in `data/`. See `data/README.md`. Demo clock is 2026-12-19.
+
+Finance tables in `data/projects/pier-12-tower/finance/` are synthetic and restricted. `get_job_cost_summary` refuses non-approved users and does not return raw rows.
 
 ## Run locally
 
@@ -34,6 +37,8 @@ python -m ccm_brain chat-check
 python -m ccm_brain serve
 python -m ccm_brain call draft_rfi --question "What is the required parkade ramp slope, structural?" --discipline structural
 python -m ccm_brain api
+$env:CCM_DEMO_USER = "jordan.hale"
+python -m ccm_brain call get_job_cost_summary
 ```
 
 Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`.
