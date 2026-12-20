@@ -1,0 +1,34 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "procore",
+  "as_of": "2026-12-19",
+  "submittals": [
+    {
+      "number": "SUB-031",
+      "title": "Level 12 transfer beam shop drawings",
+      "spec_section": "05 12 00",
+      "status": "pending_approval",
+      "ball_in_court": "Samira Patel, structural engineer",
+      "submitted": "2026-12-04",
+      "days_aging": 15
+    },
+    {
+      "number": "SUB-034",
+      "title": "Curtain wall silicone sealant",
+      "spec_section": "07 92 00",
+      "status": "revise_and_resubmit",
+      "ball_in_court": "A. Khan, envelope contractor",
+      "submitted": "2026-12-08",
+      "days_aging": 11
+    },
+    {
+      "number": "SUB-028",
+      "title": "Concrete mix design",
+      "spec_section": "03 30 00",
+      "status": "approved",
+      "ball_in_court": "closed",
+      "submitted": "2026-11-18",
+      "days_aging": 0
+    }
+  ]
+}
