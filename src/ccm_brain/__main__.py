@@ -22,6 +22,11 @@ def main() -> None:
     call.add_argument("--spec-section")
     call.add_argument("--trade")
     call.add_argument("--date", default="2026-12-18")
+    call.add_argument("--question")
+    call.add_argument("--discipline")
+    call.add_argument("--draft-id")
+    call.add_argument("--decision")
+    call.add_argument("--note")
 
     args = parser.parse_args()
 
@@ -67,6 +72,19 @@ def _dispatch(args: argparse.Namespace) -> dict:
         return tools.get_deficiencies(project=args.project, trade=args.trade)
     if args.tool == "summarize_meeting":
         return tools.summarize_meeting(project=args.project, date=args.date)
+    if args.tool == "draft_rfi":
+        return tools.draft_rfi(
+            project=args.project,
+            question=args.question or "",
+            discipline=args.discipline or "",
+        )
+    if args.tool == "review_draft":
+        return tools.review_draft(
+            draft_id=args.draft_id or "",
+            decision=args.decision or "",
+            question=args.question,
+            note=args.note,
+        )
     return {"found": False, "message": "Not found", "data": {"tool": args.tool}}
 
 
