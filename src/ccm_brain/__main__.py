@@ -13,7 +13,7 @@ def main() -> None:
     sub.add_parser("api", help="Run the FastAPI wrapper on http://127.0.0.1:8000")
     sub.add_parser("chat-check", help="Call the five V1 chat questions through an MCP client")
     sub.add_parser("measure", help="Print the measurement snapshot")
-    sub.add_parser("demo-run", help="Print the two-minute V1 demo beats")
+    sub.add_parser("demo-run", help="Print the V1 demo beats")
 
     call = sub.add_parser("call", help="Call one read tool and print JSON")
     call.add_argument("tool")
