@@ -39,4 +39,4 @@ Do V1 from these small docs, in order:
 
 ## Current status
 
-V1 is scoped. V1 is not built. Later versions stay parked until V1 is done.
+V1 slices 01 through 08 are on main. Slice 09 packages the demo. Later versions stay parked until V1 is done.
