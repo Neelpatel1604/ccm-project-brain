@@ -14,6 +14,10 @@ def main() -> None:
     sub.add_parser("chat-check", help="Call the five V1 chat questions through an MCP client")
     sub.add_parser("measure", help="Print the measurement snapshot")
     sub.add_parser("demo-run", help="Print the V1 demo beats")
+    sub.add_parser("graph-login", help="Sign in to Microsoft Graph with a device code")
+    sub.add_parser("graph-status", help="Print Microsoft Graph connector status")
+    sub.add_parser("graph-seed", help="Upload synthetic Pier 12 files to the signed-in drive")
+    sub.add_parser("graph-logout", help="Clear the local Microsoft Graph token cache")
 
     call = sub.add_parser("call", help="Call one read tool and print JSON")
     call.add_argument("tool")
@@ -64,6 +68,53 @@ def main() -> None:
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         raise SystemExit(0 if report["passed"] else 1)
+
+    if args.command == "graph-login":
+        from ccm_brain.graph.auth import GraphAuthError, device_login
+
+        try:
+            result = device_login()
+        except GraphAuthError as exc:
+            json.dump({"signed_in": False, "message": str(exc)}, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            raise SystemExit(1)
+        json.dump(
+            {"signed_in": True, "account": result.get("id_token_claims", {}).get("preferred_username")},
+            sys.stdout,
+            indent=2,
+        )
+        sys.stdout.write("\n")
+        return
+
+    if args.command == "graph-status":
+        from ccm_brain.graph.status import graph_status
+
+        json.dump(graph_status(), sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return
+
+    if args.command == "graph-seed":
+        from ccm_brain.graph.auth import GraphAuthError
+        from ccm_brain.graph.client import GraphClientError
+        from ccm_brain.graph.seed import seed_project_files
+
+        try:
+            result = seed_project_files()
+        except (GraphAuthError, GraphClientError) as exc:
+            json.dump({"uploaded": False, "message": str(exc)}, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            raise SystemExit(1)
+        json.dump(result, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return
+
+    if args.command == "graph-logout":
+        from ccm_brain.graph.auth import logout
+
+        logout()
+        json.dump({"signed_in": False}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return
 
     if args.command == "demo-run":
         from ccm_brain.demo_run import format_demo, run_demo

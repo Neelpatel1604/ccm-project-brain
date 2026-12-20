@@ -5,7 +5,8 @@ from __future__ import annotations
 from html import escape
 
 from ccm_brain.auth import get_user, load_users
-from ccm_brain.config import AS_OF, HONESTY
+from ccm_brain.config import AS_OF
+from ccm_brain.graph.settings import honesty_text
 
 NAV = [
     ("/", "Overview"),
@@ -70,7 +71,7 @@ def page(title: str, body: str, active: str) -> str:
           <small>{e(user.get("role") or "demo user").replace("_", " ")}</small>
         </form>
       </header>
-      <p class="honesty">{e(HONESTY)}</p>
+      <p class="honesty">{e(honesty_text())}</p>
       {body}
     </div>
   </div>

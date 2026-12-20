@@ -2,12 +2,17 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from ccm_brain import tools
 from ccm_brain.auth import get_user, known_user, set_request_user
 from ccm_brain.config import FEEDBACK_TOOL_LABELS, FEEDBACK_TOOLS
+from ccm_brain.graph.auth import GraphAuthError, finish_auth_flow, logout, start_auth_flow
+from ccm_brain.graph.client import GraphClientError
+from ccm_brain.graph.seed import seed_project_files
+from ccm_brain.graph.settings import honesty_text
+from ccm_brain.graph.status import graph_status
 from ccm_brain.measurement import snapshot
 from ccm_brain.store import feedback_by_status, list_audit, list_drafts, list_feedback
 from ccm_brain.ui import e, page, status_pill
@@ -42,12 +47,50 @@ def switch_demo_user(user_id: str = Form(...), next: str = Form("/")) -> Redirec
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "honesty": "Synthetic data only. No CCM data accessed."}
+    return {"status": "ok", "honesty": honesty_text()}
+
+
+@app.get("/graph/status")
+def graph_status_json() -> dict:
+    return graph_status()
+
+
+@app.get("/auth/microsoft")
+def microsoft_login() -> Response:
+    try:
+        return RedirectResponse(start_auth_flow(), status_code=302)
+    except GraphAuthError as exc:
+        return HTMLResponse(page("Microsoft Graph", f"<article class='card'><p>{e(exc)}</p></article>", "/"))
+
+
+@app.get("/auth/microsoft/callback")
+def microsoft_callback(request: Request) -> Response:
+    try:
+        finish_auth_flow({key: value for key, value in request.query_params.items()})
+    except GraphAuthError as exc:
+        return HTMLResponse(page("Microsoft Graph", f"<article class='card'><p>{e(exc)}</p></article>", "/"))
+    return RedirectResponse("/?graph=signed-in", status_code=303)
+
+
+@app.post("/auth/microsoft/logout")
+def microsoft_logout() -> RedirectResponse:
+    logout()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/graph/seed")
+def graph_seed() -> Response:
+    try:
+        seed_project_files()
+    except (GraphAuthError, GraphClientError) as exc:
+        return HTMLResponse(page("Microsoft Graph", f"<article class='card'><p>{e(exc)}</p></article>", "/"))
+    return RedirectResponse("/?graph=seeded", status_code=303)
 
 
 @app.get("/", response_class=HTMLResponse)
 def overview_page() -> str:
     user = get_user()
+    graph = graph_status()
     rfis = tools.get_open_rfis(overdue_only=True)
     finance = tools.get_job_cost_summary()
     drafts = list_drafts()
@@ -91,6 +134,8 @@ def overview_page() -> str:
     </div>
     {rfi_table}
     {rfi_note}
+    <div class="section-head"><h2>Microsoft Graph</h2></div>
+    {_graph_card(graph)}
     <div class="section-head"><h2>Governance check</h2></div>
     <article class="card">
       <p>{e(finance.get('message'))}</p>
@@ -381,6 +426,41 @@ def feedback_submit(
 ) -> RedirectResponse:
     tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="page")
     return RedirectResponse("/feedback", status_code=303)
+
+
+def _graph_card(status: dict) -> str:
+    account = status.get("account") or {}
+    signed = "Signed in" if status.get("signed_in") else "Not signed in"
+    mode = status.get("connector") or "local"
+    drive = status.get("drive") or "onedrive"
+    folder = status.get("folder") or ""
+    who = account.get("username") or "No Microsoft account"
+    actions = []
+    if status.get("graph_enabled") and status.get("client_id_set") and not status.get("signed_in"):
+        actions.append('<p><a class="button-link" href="/auth/microsoft">Connect Microsoft</a></p>')
+    if status.get("signed_in"):
+        actions.append(
+            '<form method="post" action="/graph/seed"><button type="submit">Upload Pier 12 files</button></form>'
+        )
+        actions.append(
+            '<form method="post" action="/auth/microsoft/logout"><button class="secondary" type="submit">Disconnect Microsoft</button></form>'
+        )
+    note = (
+        "Local synthetic folders are the default. Set CCM_CONNECTOR=graph to read OneDrive or SharePoint."
+        if mode != "graph"
+        else "Graph mode reads the signed-in user's drive. Files stay synthetic Pier 12 content."
+    )
+    if mode == "graph" and not status.get("client_id_set"):
+        note = "Set AZURE_CLIENT_ID in .env before Microsoft sign-in."
+    return (
+        "<article class='card graph-card'>"
+        f"<p><strong>{e(mode)}</strong> · {e(drive)} · {e(signed)}</p>"
+        f"<p class='note'>Folder: {e(folder)}</p>"
+        f"<p class='note'>{e(who)}</p>"
+        f"<p class='note'>{e(note)}</p>"
+        f"<div class='actions'>{''.join(actions)}</div>"
+        "</article>"
+    )
 
 
 def _stars(rating: int) -> str:

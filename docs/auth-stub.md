@@ -1,6 +1,6 @@
 # Auth stub
 
-V1 does not connect to a CCM tenant.
+This demo does not connect to a CCM tenant. A personal or developer Microsoft account can sign in for OneDrive or SharePoint.
 
 ## Production path
 
@@ -14,6 +14,13 @@ V1 does not connect to a CCM tenant.
 - Set `CCM_DEMO_USER` to a synthetic user id from `data/demo-users.json`.
 - Default user is `maya.chen`.
 - `jordan.hale` cannot open SharePoint or Procore, so project read tools refuse.
-- No tokens, secrets, or live SSO.
+- No tokens, secrets, or live SSO in local mode.
 
-This stub exists so the connector interface can later accept a real delegated token without rewriting the tools.
+## Graph demo path
+
+- Set `AZURE_CLIENT_ID` and `CCM_CONNECTOR=graph`.
+- Sign in with `python -m ccm_brain graph-login` or Connect Microsoft on the overview page.
+- Upload synthetic Pier 12 files with `python -m ccm_brain graph-seed`.
+- Tokens stay in `data/runtime/`.
+
+See `docs/graph-connector.md`.

@@ -15,6 +15,7 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Architecture](docs/architecture.md) - diagram, connectors, SharePoint Graph path
 - [Governance](docs/governance.md) - access, finance wall, writes, audit, honesty
 - [Auth stub](docs/auth-stub.md) - Entra SSO delegated flow, demo user switch
+- [Microsoft Graph connector](docs/graph-connector.md) - OneDrive and SharePoint demo path
 - [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
 - [Copilot path](docs/copilot-path.md) - documented, admin setup not done
 - [Demo questions](docs/demo-questions.md)
@@ -54,6 +55,8 @@ Chat hosts call the local MCP server. Tools read synthetic SharePoint or Procore
 Production path: the user signs in with Entra ID, the MCP server calls Microsoft Graph with delegated permissions, and the AI sees only files that person can already open. No app-only god-mode access.
 
 Demo path: local SharePoint-like folders, simulated Graph responses, and `CCM_DEMO_USER`. See `docs/auth-stub.md` and `docs/governance.md`.
+
+Optional live path: set `CCM_CONNECTOR=graph`, sign in with Microsoft, and read the same synthetic Pier 12 files from OneDrive or SharePoint. See `docs/graph-connector.md`. This still uses synthetic data. No CCM tenant is connected.
 
 ## Run locally
 
@@ -99,6 +102,7 @@ Copilot federated connectors need a Copilot licence and tenant admin setup. That
 ## Honesty
 
 - Synthetic Pier 12 Tower data only. No CCM tenant files.
+- Microsoft Graph, when enabled, reads those synthetic files from the signed-in user's OneDrive or SharePoint.
 - Finance is restricted and refused for non-approved users.
 - Copilot admin setup is not done.
 - The daily report page is a mock, not a shipped Power Apps app.
