@@ -1,0 +1,51 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "procore",
+  "as_of": "2026-12-19",
+  "rfis": [
+    {
+      "number": "RFI-014",
+      "question": "Confirm Level 12 slab edge downturn at grid 4.",
+      "discipline": "structural",
+      "status": "open",
+      "ball_in_court": "Samira Patel, structural engineer",
+      "due_date": "2026-12-12",
+      "opened": "2026-12-02",
+      "days_open": 17,
+      "overdue": true
+    },
+    {
+      "number": "RFI-018",
+      "question": "Curtain wall embed layout at grid C conflicts with the steel shop drawing.",
+      "discipline": "architectural",
+      "status": "open",
+      "ball_in_court": "Noah Berger, architect",
+      "due_date": "2026-12-15",
+      "opened": "2026-12-05",
+      "days_open": 14,
+      "overdue": true
+    },
+    {
+      "number": "RFI-021",
+      "question": "Confirm parkade exhaust fan start setpoint.",
+      "discipline": "mechanical",
+      "status": "open",
+      "ball_in_court": "Riley Cho, site supervisor",
+      "due_date": "2026-12-23",
+      "opened": "2026-12-16",
+      "days_open": 3,
+      "overdue": false
+    },
+    {
+      "number": "RFI-009",
+      "question": "Level 8 door hardware set.",
+      "discipline": "architectural",
+      "status": "closed",
+      "ball_in_court": "closed",
+      "due_date": "2026-11-20",
+      "opened": "2026-11-10",
+      "days_open": 8,
+      "overdue": false
+    }
+  ]
+}
