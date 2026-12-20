@@ -1,0 +1,27 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "sharepoint",
+  "list": "Submittal log",
+  "mirror_of": "procore/submittals.json",
+  "note": "SharePoint mirror. Procore is the source of truth for submittals.",
+  "submittals": [
+    {
+      "number": "SUB-031",
+      "spec_section": "05 12 00",
+      "status": "pending_approval",
+      "days_aging": 15
+    },
+    {
+      "number": "SUB-034",
+      "spec_section": "07 92 00",
+      "status": "revise_and_resubmit",
+      "days_aging": 11
+    },
+    {
+      "number": "SUB-028",
+      "spec_section": "03 30 00",
+      "status": "approved",
+      "days_aging": 0
+    }
+  ]
+}
