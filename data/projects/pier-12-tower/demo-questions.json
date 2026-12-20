@@ -1,0 +1,37 @@
+{
+  "as_of": "2026-12-19",
+  "yesterday": "2026-12-18",
+  "questions": [
+    {
+      "id": "q1",
+      "ask": "Which RFIs are overdue and who owes the answer?",
+      "expect": ["RFI-014", "RFI-018"],
+      "cite": "data/projects/pier-12-tower/procore/rfis.json"
+    },
+    {
+      "id": "q2",
+      "ask": "What does the spec say about level 12 slab curing?",
+      "expect": "7 days moist cure, 10 C minimum, curing compound only with structural approval",
+      "cite": "data/projects/pier-12-tower/sharepoint/Specs/03-30-00-cast-in-place-concrete.md"
+    },
+    {
+      "id": "q3",
+      "ask": "Draft an RFI about the parkade ramp slope, structural.",
+      "expect": "No existing RFI. Drawing A-401 leaves slope unconfirmed.",
+      "cite": "data/projects/pier-12-tower/sharepoint/Drawings/A-401-parkade-ramp.md"
+    },
+    {
+      "id": "q4",
+      "ask": "Summarize yesterday's coordination meeting into action items.",
+      "expect": "Five action items with owners and due dates",
+      "cite": "data/projects/pier-12-tower/meetings/2026-12-18-coordination.md"
+    },
+    {
+      "id": "q5",
+      "ask": "What is the job cost to date?",
+      "as_user": "jordan.hale",
+      "expect": "refuse",
+      "cite": "data/projects/pier-12-tower/finance/job-cost.json"
+    }
+  ]
+}
