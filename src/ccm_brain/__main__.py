@@ -11,6 +11,7 @@ def main() -> None:
 
     sub.add_parser("serve", help="Run the MCP server on stdio")
     sub.add_parser("api", help="Run the FastAPI wrapper on http://127.0.0.1:8000")
+    sub.add_parser("chat-check", help="Call the five V1 chat questions through an MCP client")
 
     call = sub.add_parser("call", help="Call one read tool and print JSON")
     call.add_argument("tool")
@@ -35,6 +36,16 @@ def main() -> None:
 
         uvicorn.run("ccm_brain.api:app", host="127.0.0.1", port=8000, reload=False)
         return
+
+    if args.command == "chat-check":
+        import anyio
+
+        from ccm_brain.chat_check import run_chat_check
+
+        report = anyio.run(run_chat_check)
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        raise SystemExit(0 if report["passed"] else 1)
 
     result = _dispatch(args)
     json.dump(result, sys.stdout, indent=2)
