@@ -7,14 +7,15 @@ from ccm_brain.audit import audited
 from ccm_brain.auth import AccessDenied, get_user, require_access
 from ccm_brain.config import ALLOWED_FLOWS, DEFAULT_PROJECT
 from ccm_brain.connectors.base import project_dir
+from ccm_brain.connectors.factory import sharepoint_connector
 from ccm_brain.connectors.finance import FinanceConnector
 from ccm_brain.connectors.procore import ProcoreConnector
-from ccm_brain.connectors.sharepoint import SharePointConnector
+from ccm_brain.graph.auth import GraphAuthError
+from ccm_brain.graph.client import GraphClientError
 from ccm_brain.results import citation, tool_result
 from ccm_brain.store import add_feedback, create_draft, list_feedback
 from ccm_brain.store import review_draft as store_review_draft
 
-sharepoint = SharePointConnector()
 procore = ProcoreConnector()
 finance = FinanceConnector()
 
@@ -35,6 +36,10 @@ def _missing_project(project: str) -> dict[str, Any] | None:
     return None
 
 
+def _graph_failed(exc: Exception) -> dict[str, Any]:
+    return tool_result(found=False, message=str(exc), data={"graph_error": True})
+
+
 @audited("search_project_documents")
 def search_project_documents(
     project: str = DEFAULT_PROJECT,
@@ -51,7 +56,10 @@ def search_project_documents(
     if not query.strip():
         return tool_result(found=False, message="Not found")
 
-    response = sharepoint.search_documents(project, query, doc_type)
+    try:
+        response = sharepoint_connector().search_documents(project, query, doc_type)
+    except (GraphAuthError, GraphClientError) as exc:
+        return _graph_failed(exc)
     hits = response["value"]
     if not hits:
         return tool_result(found=False, message="Not found")
@@ -128,7 +136,10 @@ def get_deficiencies(
     if missing:
         return missing
 
-    response = sharepoint.get_deficiencies(project, trade=trade)
+    try:
+        response = sharepoint_connector().get_deficiencies(project, trade=trade)
+    except (GraphAuthError, GraphClientError) as exc:
+        return _graph_failed(exc)
     rows = response["value"]
     if not rows:
         return tool_result(found=False, message="Not found")
@@ -155,7 +166,10 @@ def summarize_meeting(
     if missing:
         return missing
 
-    meeting = sharepoint.get_meeting(project, date)
+    try:
+        meeting = sharepoint_connector().get_meeting(project, date)
+    except (GraphAuthError, GraphClientError) as exc:
+        return _graph_failed(exc)
     if meeting is None:
         return tool_result(found=False, message="Not found")
 
@@ -184,7 +198,10 @@ def draft_rfi(
         return tool_result(found=False, message="Not found")
 
     citations = []
-    drawing = sharepoint.search_documents(project, "parkade ramp", "drawing")
+    try:
+        drawing = sharepoint_connector().search_documents(project, "parkade ramp", "drawing")
+    except (GraphAuthError, GraphClientError):
+        drawing = {"value": []}
     for hit in drawing["value"]:
         citations.append(citation("sharepoint", hit["path"], hit["name"]))
     if not citations:
