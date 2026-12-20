@@ -18,7 +18,6 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
 - [Copilot path](docs/copilot-path.md) - documented, admin setup not done
 - [Demo questions](docs/demo-questions.md)
-- [Demo video script](docs/demo-video.md) - two-minute recording plan
 - [Draft RFI and audit](docs/draft-rfi.md)
 - [Finance refusal](docs/finance-refusal.md)
 - [Feedback board](docs/feedback-board.md)
@@ -104,7 +103,6 @@ Copilot federated connectors need a Copilot licence and tenant admin setup. That
 - Copilot admin setup is not done.
 - The daily report page is a mock, not a shipped Power Apps app.
 - Blender MCP already exists as a separate tool. This repo does not build it and does not connect it in V1.
-- This repo does not include a recorded demo video. Record `docs/demo-video.md` yourself.
 
 ## Next
 
