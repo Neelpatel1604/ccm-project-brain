@@ -27,6 +27,9 @@ def main() -> None:
     call.add_argument("--draft-id")
     call.add_argument("--decision")
     call.add_argument("--note")
+    call.add_argument("--tool-name")
+    call.add_argument("--rating", type=int)
+    call.add_argument("--comment")
 
     args = parser.parse_args()
 
@@ -77,6 +80,13 @@ def _dispatch(args: argparse.Namespace) -> dict:
             project=args.project,
             question=args.question or "",
             discipline=args.discipline or "",
+        )
+    if args.tool == "submit_feedback":
+        return tools.submit_feedback(
+            tool=args.tool_name or "",
+            rating=args.rating or 0,
+            comment=args.comment or "",
+            source="chat",
         )
     if args.tool == "get_job_cost_summary":
         return tools.get_job_cost_summary(project=args.project)
