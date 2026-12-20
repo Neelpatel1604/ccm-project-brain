@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 06 feedback board is on branch `v1/06-feedback-board`. Measurement dashboard is next.
+Status: V1 slice 07 measurement dashboard is on branch `v1/07-measurement-dashboard`. Power Platform design is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -19,6 +19,7 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Draft RFI and audit](docs/draft-rfi.md)
 - [Finance refusal](docs/finance-refusal.md)
 - [Feedback board](docs/feedback-board.md)
+- [Measurement dashboard](docs/measurement.md)
 
 ## Synthetic data
 
@@ -41,9 +42,12 @@ python -m ccm_brain api
 $env:CCM_DEMO_USER = "jordan.hale"
 python -m ccm_brain call get_job_cost_summary
 python -m ccm_brain call submit_feedback --tool-name get_open_rfis --rating 5 --comment "Cited overdue RFIs clearly."
+python -m ccm_brain measure
 ```
 
-Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`.
+Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`. Measurement: `http://127.0.0.1:8000/measurement`.
+
+Uses per tool come from the audit log. Ratings come from feedback. Time saved is an estimate against a stated manual baseline and is labeled as synthetic demo numbers.
 
 MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
 

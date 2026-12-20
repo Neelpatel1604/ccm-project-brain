@@ -12,6 +12,7 @@ def main() -> None:
     sub.add_parser("serve", help="Run the MCP server on stdio")
     sub.add_parser("api", help="Run the FastAPI wrapper on http://127.0.0.1:8000")
     sub.add_parser("chat-check", help="Call the five V1 chat questions through an MCP client")
+    sub.add_parser("measure", help="Print the measurement snapshot")
 
     call = sub.add_parser("call", help="Call one read tool and print JSON")
     call.add_argument("tool")
@@ -43,6 +44,13 @@ def main() -> None:
         import uvicorn
 
         uvicorn.run("ccm_brain.api:app", host="127.0.0.1", port=8000, reload=False)
+        return
+
+    if args.command == "measure":
+        from ccm_brain.measurement import snapshot
+
+        json.dump(snapshot(), sys.stdout, indent=2)
+        sys.stdout.write("\n")
         return
 
     if args.command == "chat-check":

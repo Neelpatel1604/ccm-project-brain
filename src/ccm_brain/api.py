@@ -2,6 +2,7 @@ from fastapi import FastAPI, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ccm_brain import tools
+from ccm_brain.measurement import snapshot
 from ccm_brain.store import feedback_by_status, list_audit, list_drafts
 
 app = FastAPI(
@@ -13,6 +14,11 @@ app = FastAPI(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "honesty": "Synthetic data only. No CCM data accessed."}
+
+
+@app.get("/tools/measurement")
+def measurement_json() -> dict:
+    return snapshot()
 
 
 @app.get("/tools/search_project_documents")
@@ -187,7 +193,42 @@ def feedback_page() -> str:
       <div style="display:flex; gap:16px; align-items:flex-start;">
         {''.join(rendered)}
       </div>
-      <p><a href="/audit">Audit log</a></p>
+      <p><a href="/audit">Audit log</a> | <a href="/measurement">Measurement</a></p>
+    </body></html>
+    """
+
+
+@app.get("/measurement", response_class=HTMLResponse)
+def measurement_page() -> str:
+    data = snapshot()
+    rows = []
+    for tool in data["tools"]:
+        rows.append(
+            "<tr>"
+            f"<td>{tool['tool']}</td>"
+            f"<td>{tool['uses']}</td>"
+            f"<td>{tool['unique_users']}</td>"
+            f"<td>{tool['manual_baseline_minutes']}</td>"
+            f"<td>{tool['tool_estimate_minutes']}</td>"
+            f"<td>{tool['time_saved_minutes_estimate']}</td>"
+            f"<td>{tool['average_rating']}</td>"
+            "</tr>"
+        )
+    body = "".join(rows) or "<tr><td colspan='7'>No tool uses yet.</td></tr>"
+    return f"""
+    <html><body>
+      <h1>Measurement dashboard</h1>
+      <p>{data['honesty']}</p>
+      <p>Total uses: {data['total_uses']}. Estimated time saved: {data['total_time_saved_minutes_estimate']} minutes.</p>
+      <table border="1" cellpadding="6">
+        <tr>
+          <th>Tool</th><th>Uses</th><th>Unique users</th>
+          <th>Manual baseline (min)</th><th>Tool estimate (min)</th>
+          <th>Time saved estimate (min)</th><th>Average rating</th>
+        </tr>
+        {body}
+      </table>
+      <p><a href="/feedback">Feedback board</a> | <a href="/audit">Audit log</a></p>
     </body></html>
     """
 
