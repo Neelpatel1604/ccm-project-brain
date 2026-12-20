@@ -13,4 +13,8 @@ def isolated_runtime(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "RUNTIME_DIR", runtime)
     monkeypatch.setattr(store, "DB_PATH", db_path)
     monkeypatch.setenv("CCM_CONNECTOR", "local")
+    from ccm_brain.connectors import graph_drive
+
+    graph_drive._FILE_CACHE.clear()
     yield
+    graph_drive._FILE_CACHE.clear()
