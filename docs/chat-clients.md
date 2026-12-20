@@ -39,4 +39,4 @@ That command uses an MCP client to call the same tools a chat host would call.
 4. Summarize yesterday's coordination meeting into action items.
 5. Which structural deficiencies are still open?
 
-The two-minute video script is in `docs/demo-video.md`. It adds draft RFI, finance refusal, and chat feedback.
+Also show draft RFI, finance refusal, and chat feedback. `python -m ccm_brain demo-run` checks those beats locally.
