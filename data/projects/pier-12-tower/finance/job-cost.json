@@ -1,0 +1,34 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "sage_jonas_synthetic",
+  "restricted": true,
+  "enabled_by_default": false,
+  "classification": "finance",
+  "note": "Restricted synthetic finance table. General chat must not return these rows. No payroll rows are stored here.",
+  "job_cost_summary": {
+    "original_budget": 84200000,
+    "committed": 61150000,
+    "invoiced_to_date": 22840000,
+    "currency": "CAD"
+  },
+  "commitments": [
+    {
+      "vendor": "Northline Concrete Ltd",
+      "cost_code": "03-3000",
+      "amount": 4860000
+    },
+    {
+      "vendor": "Grid C Steel Inc",
+      "cost_code": "05-1200",
+      "amount": 3925000
+    }
+  ],
+  "invoices": [
+    {
+      "id": "INV-1044",
+      "vendor": "Northline Concrete Ltd",
+      "amount": 612000,
+      "status": "approved_for_payment"
+    }
+  ]
+}
