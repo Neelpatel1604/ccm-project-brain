@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
-from ccm_brain.config import DB_PATH, RUNTIME_DIR
+from ccm_brain.config import DB_PATH, FEEDBACK_SEED_PATH, RUNTIME_DIR
 
 
 def _connect() -> sqlite3.Connection:
@@ -41,8 +41,51 @@ def _connect() -> sqlite3.Connection:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS feedback (
+            id TEXT PRIMARY KEY,
+            tool TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            comment TEXT NOT NULL,
+            status TEXT NOT NULL,
+            owner TEXT,
+            submitted_by TEXT NOT NULL,
+            source TEXT NOT NULL,
+            date TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
+    _seed_feedback(conn)
     return conn
+
+
+def _seed_feedback(conn: sqlite3.Connection) -> None:
+    count = conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    if count or not FEEDBACK_SEED_PATH.exists():
+        return
+    payload = json.loads(FEEDBACK_SEED_PATH.read_text(encoding="utf-8"))
+    for entry in payload["entries"]:
+        conn.execute(
+            """
+            INSERT INTO feedback (
+                id, tool, rating, comment, status, owner, submitted_by, source, date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                entry["id"],
+                entry["tool"],
+                entry["rating"],
+                entry["comment"],
+                entry["status"],
+                entry.get("owner", ""),
+                entry["submitted_by"],
+                entry["source"],
+                entry["date"],
+            ),
+        )
+    conn.commit()
 
 
 def now() -> str:
@@ -171,6 +214,75 @@ def review_draft(
         )
         conn.commit()
     return get_draft(draft_id)
+
+
+def next_feedback_id() -> str:
+    with _connect() as conn:
+        count = conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    return f"FB-{count + 1:03d}"
+
+
+def add_feedback(
+    *,
+    tool: str,
+    rating: int,
+    comment: str,
+    submitted_by: str,
+    source: str,
+) -> dict[str, Any]:
+    entry = {
+        "id": next_feedback_id(),
+        "tool": tool,
+        "rating": rating,
+        "comment": comment,
+        "status": "new",
+        "owner": "",
+        "submitted_by": submitted_by,
+        "source": source,
+        "date": now()[:10],
+    }
+    with _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO feedback (
+                id, tool, rating, comment, status, owner, submitted_by, source, date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                entry["id"],
+                entry["tool"],
+                entry["rating"],
+                entry["comment"],
+                entry["status"],
+                entry["owner"],
+                entry["submitted_by"],
+                entry["source"],
+                entry["date"],
+            ),
+        )
+        conn.commit()
+    return entry
+
+
+def list_feedback() -> list[dict[str, Any]]:
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM feedback ORDER BY date DESC, id DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def feedback_by_status() -> dict[str, list[dict[str, Any]]]:
+    columns = {
+        "new": [],
+        "triaged": [],
+        "in_progress": [],
+        "shipped": [],
+    }
+    for entry in list_feedback():
+        status = entry["status"].replace(" ", "_")
+        columns.setdefault(status, []).append(entry)
+    return columns
 
 
 def _draft_row(row: sqlite3.Row) -> dict[str, Any]:
