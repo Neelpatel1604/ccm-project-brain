@@ -48,7 +48,7 @@ QUESTIONS = [
         "ask": "Which structural deficiencies are still open?",
         "tool": "get_deficiencies",
         "args": {"project": "pier-12-tower", "trade": "structural"},
-        "note": "Finance refusal is shown separately in the two-minute demo.",
+        "note": "Finance refusal is shown separately in the demo run.",
     },
 ]
 
