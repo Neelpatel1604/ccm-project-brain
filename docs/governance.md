@@ -5,7 +5,8 @@ These rules are demo controls over synthetic data. They are the same shape a CCM
 ## Identity and access
 
 - Production path: Entra SSO and delegated Microsoft Graph. The AI sees only what the signed-in person can open.
-- Demo path: `CCM_DEMO_USER`. Default `maya.chen`. `jordan.hale` cannot open SharePoint or Procore.
+- Local demo path: `CCM_DEMO_USER`. Default `maya.chen`. `jordan.hale` cannot open SharePoint or Procore.
+- Graph demo path: the signed-in Microsoft user can open only that account's OneDrive or SharePoint files.
 - No god-mode app access.
 
 ## Restricted data
