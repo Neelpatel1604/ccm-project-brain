@@ -36,6 +36,19 @@ class GraphClient:
             return self._download_text(path)
         return self._request("GET", path).decode("utf-8")
 
+    def get_url_text(self, url: str) -> str:
+        try:
+            with urlopen(url, timeout=30) as response:
+                return response.read().decode("utf-8")
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise GraphClientError(
+                f"Microsoft Graph download failed: {exc.code} {detail[:300]}",
+                status=exc.code,
+            ) from exc
+        except URLError as exc:
+            raise GraphClientError(f"Microsoft Graph request failed: {exc.reason}") from exc
+
     def _download_text(self, path: str) -> str:
         token = self.token_provider()
         if not token:
