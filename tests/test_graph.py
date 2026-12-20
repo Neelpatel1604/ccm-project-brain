@@ -66,6 +66,14 @@ class FakeGraphClient:
                         "webUrl": f"https://onedrive.example/{file_path}",
                     }
             return {"value": list(children.values())}
+        if path.startswith(prefix):
+            file_path = path[len(prefix) :]
+            if file_path in self.files:
+                return {
+                    "name": file_path.rsplit("/", 1)[-1],
+                    "id": file_path,
+                    "webUrl": f"https://onedrive.example/{file_path}",
+                }
         raise AssertionError(path)
 
     def get_text(self, path: str) -> str:
