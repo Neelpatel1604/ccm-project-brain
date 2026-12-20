@@ -25,6 +25,7 @@ async def test_mcp_client_lists_read_tools():
         "summarize_meeting",
         "draft_rfi",
         "get_job_cost_summary",
+        "submit_feedback",
     }
 
 

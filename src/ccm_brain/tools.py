@@ -11,7 +11,7 @@ from ccm_brain.connectors.finance import FinanceConnector
 from ccm_brain.connectors.procore import ProcoreConnector
 from ccm_brain.connectors.sharepoint import SharePointConnector
 from ccm_brain.results import citation, tool_result
-from ccm_brain.store import create_draft
+from ccm_brain.store import add_feedback, create_draft, list_feedback
 from ccm_brain.store import review_draft as store_review_draft
 
 sharepoint = SharePointConnector()
@@ -236,6 +236,34 @@ def review_draft(
         message="Review recorded. Nothing was submitted to a live system.",
         data={"draft": draft, "submitted_to_live_system": False},
         citations=[citation("local_drafts", "data/runtime/brain.db", draft_id)],
+    )
+
+
+@audited("submit_feedback")
+def submit_feedback(
+    tool: str,
+    rating: int,
+    comment: str,
+    source: str = "chat",
+) -> dict[str, Any]:
+    try:
+        user = require_access("feedback")
+    except AccessDenied as exc:
+        return _denied(exc)
+    if not tool.strip() or not comment.strip() or rating < 1 or rating > 5:
+        return tool_result(found=False, message="Not found")
+    entry = add_feedback(
+        tool=tool.strip(),
+        rating=rating,
+        comment=comment.strip(),
+        submitted_by=user["id"],
+        source=source,
+    )
+    return tool_result(
+        found=True,
+        message="Feedback saved to the board.",
+        data={"entry": entry, "board": list_feedback()},
+        citations=[citation("feedback_board", "data/runtime/brain.db", entry["id"])],
     )
 
 
