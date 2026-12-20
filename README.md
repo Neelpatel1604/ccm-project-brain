@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 02 MCP read tools are on branch `v1/02-mcp-read-tools`. Chat connector testing is next.
+Status: V1 slice 03 chat connector test is on branch `v1/03-chat-connector-test`. Draft RFI is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -13,6 +13,9 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
 - [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
 - [Auth stub](docs/auth-stub.md) - Entra SSO delegated flow, demo user switch
+- [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
+- [Copilot path](docs/copilot-path.md) - documented, admin setup not done
+- [Demo questions](docs/demo-questions.md)
 
 ## Synthetic data
 
@@ -26,6 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 $env:PYTHONPATH = "src"
 python -m ccm_brain call get_open_rfis --overdue-only
+python -m ccm_brain chat-check
 python -m ccm_brain serve
 python -m ccm_brain api
 ```
@@ -33,6 +37,12 @@ python -m ccm_brain api
 MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
 
 Default demo user is `maya.chen`. Set `CCM_DEMO_USER=jordan.hale` to see the permission wall on project reads.
+
+## Chat
+
+V1 chat client for this demo: Cursor MCP, with Claude Desktop using the same stdio server. See `docs/chat-clients.md` and `docs/mcp.example.json`.
+
+Copilot federated connectors need a Copilot licence and tenant admin setup. That path is documented in `docs/copilot-path.md` and is not configured in this repo.
 
 ## Next
 
