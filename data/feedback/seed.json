@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-12-19",
+  "entries": [
+    {
+      "id": "FB-001",
+      "tool": "get_open_rfis",
+      "rating": 4,
+      "comment": "Overdue list was clear. Need ball-in-court on every row.",
+      "status": "triaged",
+      "owner": "Avery Singh",
+      "submitted_by": "maya.chen",
+      "source": "page",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "FB-002",
+      "tool": "search_project_documents",
+      "rating": 5,
+      "comment": "Curing excerpt cited the spec section. Useful.",
+      "status": "shipped",
+      "owner": "Avery Singh",
+      "submitted_by": "riley.cho",
+      "source": "chat",
+      "date": "2026-12-17"
+    },
+    {
+      "id": "FB-003",
+      "tool": "summarize_meeting",
+      "rating": 3,
+      "comment": "Action owners were right. Due dates need to stay visible.",
+      "status": "new",
+      "owner": "",
+      "submitted_by": "maya.chen",
+      "source": "page",
+      "date": "2026-12-18"
+    }
+  ]
+}
