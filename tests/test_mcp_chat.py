@@ -23,6 +23,7 @@ async def test_mcp_client_lists_read_tools():
         "get_submittal_status",
         "get_deficiencies",
         "summarize_meeting",
+        "draft_rfi",
     }
 
 

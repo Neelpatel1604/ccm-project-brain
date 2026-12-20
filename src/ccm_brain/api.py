@@ -1,10 +1,12 @@
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Form, Query
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ccm_brain import tools
+from ccm_brain.store import list_audit, list_drafts
 
 app = FastAPI(
     title="CCM Project Brain",
-    description="Local FastAPI wrapper for the synthetic MCP read tools.",
+    description="Local FastAPI wrapper for the synthetic MCP tools.",
 )
 
 
@@ -52,3 +54,87 @@ def summarize_meeting(
     date: str = "2026-12-18",
 ) -> dict:
     return tools.summarize_meeting(project=project, date=date)
+
+
+@app.post("/tools/draft_rfi")
+def draft_rfi(
+    question: str,
+    discipline: str,
+    project: str = "pier-12-tower",
+) -> dict:
+    return tools.draft_rfi(project=project, question=question, discipline=discipline)
+
+
+@app.get("/drafts", response_class=HTMLResponse)
+def drafts_page() -> str:
+    rows = list_drafts()
+    items = []
+    for draft in rows:
+        items.append(
+            f"""
+            <article>
+              <h2>{draft['id']} - {draft['status']}</h2>
+              <p>{draft['question']}</p>
+              <p>Discipline: {draft['discipline']} | Asked by: {draft['created_by']}</p>
+              <form method="post" action="/drafts/{draft['id']}/review">
+                <input type="hidden" name="decision" value="approve">
+                <button type="submit">Approve locally</button>
+              </form>
+              <form method="post" action="/drafts/{draft['id']}/review">
+                <input type="hidden" name="decision" value="reject">
+                <button type="submit">Reject</button>
+              </form>
+              <form method="post" action="/drafts/{draft['id']}/review">
+                <input type="hidden" name="decision" value="edit">
+                <input name="question" value="{draft['question']}">
+                <button type="submit">Save edit</button>
+              </form>
+            </article>
+            """
+        )
+    body = "".join(items) or "<p>No drafts yet.</p>"
+    return f"""
+    <html><body>
+      <h1>RFI drafts</h1>
+      <p>Approval is local only. Nothing is submitted to Procore or CCM.</p>
+      {body}
+      <p><a href="/audit">Audit log</a></p>
+    </body></html>
+    """
+
+
+@app.post("/drafts/{draft_id}/review")
+def review_draft_form(
+    draft_id: str,
+    decision: str = Form(...),
+    question: str | None = Form(None),
+) -> RedirectResponse:
+    tools.review_draft(draft_id=draft_id, decision=decision, question=question)
+    return RedirectResponse("/drafts", status_code=303)
+
+
+@app.get("/audit", response_class=HTMLResponse)
+def audit_page() -> str:
+    rows = list_audit()
+    items = []
+    for row in rows:
+        items.append(
+            "<tr>"
+            f"<td>{row['timestamp']}</td>"
+            f"<td>{row['asked_by']}</td>"
+            f"<td>{row['tool']}</td>"
+            f"<td><pre>{row['data_returned'][:400]}</pre></td>"
+            "</tr>"
+        )
+    body = "".join(items) or "<tr><td colspan='4'>No audit rows yet.</td></tr>"
+    return f"""
+    <html><body>
+      <h1>Audit log</h1>
+      <p>Who asked, which tool, what came back, timestamp.</p>
+      <table border="1" cellpadding="6">
+        <tr><th>Timestamp</th><th>Who</th><th>Tool</th><th>Data returned</th></tr>
+        {body}
+      </table>
+      <p><a href="/drafts">Drafts</a></p>
+    </body></html>
+    """

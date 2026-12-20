@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 03 chat connector test is on branch `v1/03-chat-connector-test`. Draft RFI is next.
+Status: V1 slice 04 draft RFI and audit log are on branch `v1/04-draft-rfi-audit`. Finance refusal is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -16,6 +16,7 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
 - [Copilot path](docs/copilot-path.md) - documented, admin setup not done
 - [Demo questions](docs/demo-questions.md)
+- [Draft RFI and audit](docs/draft-rfi.md)
 
 ## Synthetic data
 
@@ -31,8 +32,11 @@ $env:PYTHONPATH = "src"
 python -m ccm_brain call get_open_rfis --overdue-only
 python -m ccm_brain chat-check
 python -m ccm_brain serve
+python -m ccm_brain call draft_rfi --question "What is the required parkade ramp slope, structural?" --discipline structural
 python -m ccm_brain api
 ```
+
+Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`.
 
 MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
 

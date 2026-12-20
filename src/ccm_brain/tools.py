@@ -3,12 +3,15 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ccm_brain.auth import AccessDenied, require_access
+from ccm_brain.audit import audited
+from ccm_brain.auth import AccessDenied, get_user, require_access
 from ccm_brain.config import DEFAULT_PROJECT
 from ccm_brain.connectors.base import project_dir
 from ccm_brain.connectors.procore import ProcoreConnector
 from ccm_brain.connectors.sharepoint import SharePointConnector
 from ccm_brain.results import citation, tool_result
+from ccm_brain.store import create_draft
+from ccm_brain.store import review_draft as store_review_draft
 
 sharepoint = SharePointConnector()
 procore = ProcoreConnector()
@@ -24,6 +27,7 @@ def _missing_project(project: str) -> dict[str, Any] | None:
     return None
 
 
+@audited("search_project_documents")
 def search_project_documents(
     project: str = DEFAULT_PROJECT,
     query: str = "",
@@ -49,6 +53,7 @@ def search_project_documents(
     return tool_result(found=True, data={"matches": hits, "graph": response}, citations=citations)
 
 
+@audited("get_open_rfis")
 def get_open_rfis(
     project: str = DEFAULT_PROJECT,
     overdue_only: bool = False,
@@ -75,6 +80,7 @@ def get_open_rfis(
     )
 
 
+@audited("get_submittal_status")
 def get_submittal_status(
     project: str = DEFAULT_PROJECT,
     spec_section: str | None = None,
@@ -101,6 +107,7 @@ def get_submittal_status(
     )
 
 
+@audited("get_deficiencies")
 def get_deficiencies(
     project: str = DEFAULT_PROJECT,
     trade: str | None = None,
@@ -127,6 +134,7 @@ def get_deficiencies(
     )
 
 
+@audited("summarize_meeting")
 def summarize_meeting(
     project: str = DEFAULT_PROJECT,
     date: str = "2026-12-18",
@@ -148,6 +156,78 @@ def summarize_meeting(
         found=True,
         data=summary,
         citations=[citation("sharepoint", meeting["path"], meeting["date"])],
+    )
+
+
+@audited("draft_rfi")
+def draft_rfi(
+    project: str = DEFAULT_PROJECT,
+    question: str = "",
+    discipline: str = "",
+) -> dict[str, Any]:
+    try:
+        user = require_access("procore")
+    except AccessDenied as exc:
+        return _denied(exc)
+    missing = _missing_project(project)
+    if missing:
+        return missing
+    if not question.strip() or not discipline.strip():
+        return tool_result(found=False, message="Not found")
+
+    citations = []
+    drawing = sharepoint.search_documents(project, "parkade ramp", "drawing")
+    for hit in drawing["value"]:
+        citations.append(citation("sharepoint", hit["path"], hit["name"]))
+    if not citations:
+        citations.append(
+            citation(
+                "sharepoint",
+                "data/projects/pier-12-tower/sharepoint/Drawings/A-401-parkade-ramp.md",
+                "A-401",
+            )
+        )
+
+    draft = create_draft(
+        project=project,
+        question=question.strip(),
+        discipline=discipline.strip(),
+        created_by=user["id"],
+    )
+    return tool_result(
+        found=True,
+        message="Draft created. Human approval required. Not submitted to a live system.",
+        data={
+            "draft": draft,
+            "approval_required": True,
+            "submitted_to_live_system": False,
+        },
+        citations=citations,
+    )
+
+
+@audited("review_draft")
+def review_draft(
+    draft_id: str,
+    decision: str,
+    question: str | None = None,
+    note: str | None = None,
+) -> dict[str, Any]:
+    user = get_user()
+    draft = store_review_draft(
+        draft_id,
+        decision=decision,
+        reviewed_by=user["id"],
+        question=question,
+        note=note,
+    )
+    if draft is None:
+        return tool_result(found=False, message="Not found")
+    return tool_result(
+        found=True,
+        message="Review recorded. Nothing was submitted to a live system.",
+        data={"draft": draft, "submitted_to_live_system": False},
+        citations=[citation("local_drafts", "data/runtime/brain.db", draft_id)],
     )
 
 

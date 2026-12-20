@@ -58,5 +58,15 @@ def summarize_meeting(
     return tools.summarize_meeting(project=project, date=date)
 
 
+@mcp.tool()
+def draft_rfi(
+    question: str,
+    discipline: str,
+    project: str = "pier-12-tower",
+) -> dict:
+    """Create a draft RFI only. A human must approve, edit, or reject it. Nothing is submitted live."""
+    return tools.draft_rfi(project=project, question=question, discipline=discipline)
+
+
 def run() -> None:
     mcp.run()
