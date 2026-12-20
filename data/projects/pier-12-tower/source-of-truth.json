@@ -1,0 +1,22 @@
+{
+  "rfis": {
+    "system": "procore",
+    "path": "procore/rfis.json",
+    "mirror": "sharepoint/Lists/rfi-log.json"
+  },
+  "submittals": {
+    "system": "procore",
+    "path": "procore/submittals.json",
+    "mirror": "sharepoint/Lists/submittal-log.json"
+  },
+  "specs": {
+    "system": "sharepoint",
+    "path": "sharepoint/Specs/"
+  },
+  "finance": {
+    "system": "sage_jonas_synthetic",
+    "path": "finance/job-cost.json",
+    "restricted": true,
+    "enabled_by_default": false
+  }
+}
