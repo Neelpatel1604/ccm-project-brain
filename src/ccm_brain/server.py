@@ -69,6 +69,12 @@ def draft_rfi(
 
 
 @mcp.tool()
+def submit_feedback(tool: str, rating: int, comment: str) -> dict:
+    """Submit feedback on a tool. The row lands on the same board as the web form."""
+    return tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="chat")
+
+
+@mcp.tool()
 def get_job_cost_summary(project: str = "pier-12-tower") -> dict:
     """Restricted finance tool. Refuses non-approved users and never returns raw rows."""
     return tools.get_job_cost_summary(project=project)
