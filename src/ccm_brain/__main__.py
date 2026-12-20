@@ -1,0 +1,63 @@
+import argparse
+import json
+import sys
+
+from ccm_brain import tools
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="CCM Project Brain local demo")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("serve", help="Run the MCP server on stdio")
+    sub.add_parser("api", help="Run the FastAPI wrapper on http://127.0.0.1:8000")
+
+    call = sub.add_parser("call", help="Call one read tool and print JSON")
+    call.add_argument("tool")
+    call.add_argument("--project", default="pier-12-tower")
+    call.add_argument("--query")
+    call.add_argument("--doc-type")
+    call.add_argument("--overdue-only", action="store_true")
+    call.add_argument("--spec-section")
+    call.add_argument("--trade")
+    call.add_argument("--date", default="2026-12-18")
+
+    args = parser.parse_args()
+
+    if args.command == "serve":
+        from ccm_brain.server import run
+
+        run()
+        return
+
+    if args.command == "api":
+        import uvicorn
+
+        uvicorn.run("ccm_brain.api:app", host="127.0.0.1", port=8000, reload=False)
+        return
+
+    result = _dispatch(args)
+    json.dump(result, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+
+
+def _dispatch(args: argparse.Namespace) -> dict:
+    if args.tool == "search_project_documents":
+        return tools.search_project_documents(
+            project=args.project, query=args.query or "", doc_type=args.doc_type
+        )
+    if args.tool == "get_open_rfis":
+        return tools.get_open_rfis(project=args.project, overdue_only=args.overdue_only)
+    if args.tool == "get_submittal_status":
+        return tools.get_submittal_status(
+            project=args.project, spec_section=args.spec_section
+        )
+    if args.tool == "get_deficiencies":
+        return tools.get_deficiencies(project=args.project, trade=args.trade)
+    if args.tool == "summarize_meeting":
+        return tools.summarize_meeting(project=args.project, date=args.date)
+    return {"found": False, "message": "Not found", "data": {"tool": args.tool}}
+
+
+if __name__ == "__main__":
+    main()
