@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 07 measurement dashboard is on branch `v1/07-measurement-dashboard`. Power Platform design is next.
+Status: V1 slice 08 Power Platform design is on branch `v1/08-power-platform-design`. Demo pack is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -20,6 +20,8 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Finance refusal](docs/finance-refusal.md)
 - [Feedback board](docs/feedback-board.md)
 - [Measurement dashboard](docs/measurement.md)
+- [Power Automate SLA flow](docs/power-automate-sla.md)
+- [Power Apps daily report form](docs/power-apps-daily-report.md)
 
 ## Synthetic data
 
@@ -43,6 +45,7 @@ $env:CCM_DEMO_USER = "jordan.hale"
 python -m ccm_brain call get_job_cost_summary
 python -m ccm_brain call submit_feedback --tool-name get_open_rfis --rating 5 --comment "Cited overdue RFIs clearly."
 python -m ccm_brain measure
+python -m ccm_brain call trigger_flow --flow-name rfi_sla_reminder
 ```
 
 Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`. Measurement: `http://127.0.0.1:8000/measurement`.
@@ -52,6 +55,12 @@ Uses per tool come from the audit log. Ratings come from feedback. Time saved is
 MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
 
 Default demo user is `maya.chen`. Set `CCM_DEMO_USER=jordan.hale` to see the permission wall on project reads.
+
+## Power Platform design
+
+V1 includes a Power Automate flow design for the RFI 48-hour SLA reminder, plus a trigger stub that refuses unknown flow names. See `docs/power-automate-sla.md`.
+
+V1 also includes a Power Apps daily report form design and an HTML mock at `http://127.0.0.1:8000/power-apps/daily-report`. See `docs/power-apps-daily-report.md`. This is not a shipped Power Apps app.
 
 ## Chat
 

@@ -5,7 +5,7 @@ from typing import Any
 
 from ccm_brain.audit import audited
 from ccm_brain.auth import AccessDenied, get_user, require_access
-from ccm_brain.config import DEFAULT_PROJECT
+from ccm_brain.config import ALLOWED_FLOWS, DEFAULT_PROJECT
 from ccm_brain.connectors.base import project_dir
 from ccm_brain.connectors.finance import FinanceConnector
 from ccm_brain.connectors.procore import ProcoreConnector
@@ -264,6 +264,48 @@ def submit_feedback(
         message="Feedback saved to the board.",
         data={"entry": entry, "board": list_feedback()},
         citations=[citation("feedback_board", "data/runtime/brain.db", entry["id"])],
+    )
+
+
+@audited("trigger_flow")
+def trigger_flow(
+    flow_name: str,
+    project: str = DEFAULT_PROJECT,
+) -> dict[str, Any]:
+    try:
+        require_access("procore")
+    except AccessDenied as exc:
+        return _denied(exc)
+    missing = _missing_project(project)
+    if missing:
+        return missing
+    if flow_name not in ALLOWED_FLOWS:
+        return tool_result(
+            found=False,
+            message="Flow refused. Only allowlisted Power Automate flows can run.",
+            data={"refused": True, "flow_name": flow_name, "allowed": list(ALLOWED_FLOWS)},
+        )
+
+    overdue = procore.list_rfis(project, overdue_only=True)
+    reminders = []
+    for row in overdue["data"]:
+        reminders.append(
+            {
+                "rfi": row["number"],
+                "ball_in_court": row["ball_in_court"],
+                "due_date": row["due_date"],
+                "action": "Draft 48-hour SLA reminder. Human sends.",
+            }
+        )
+    return tool_result(
+        found=True,
+        message="Allowlisted flow stub ran. No email was sent.",
+        data={
+            "flow_name": flow_name,
+            "simulated": True,
+            "reminders": reminders,
+        },
+        citations=[citation("procore", overdue["path"], "overdue_rfis")],
     )
 
 
