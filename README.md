@@ -1,113 +1,177 @@
 # CCM Project Brain
 
-Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
+A local project brain for construction Q&A. A chat host asks a question, an MCP server calls a tool, and the answer comes back with a cited source file.
 
-Status: V1 slice 09 demo pack is on branch `v1/09-demo-pack`. V1 is not marked done until this slice is merged.
+This repository is a proposal demo for the Clark Construction Management (CCM) AI Developer Student Co-op. It uses a synthetic tower job, Pier 12 Tower. No CCM data accessed.
 
-Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
-
-## Documents
-
-- [Detailed PRD](docs/PRD.md) - full product, no delivery timeline
-- [Job description](docs/JD.md) - posting text used for the proposal
-- [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
-- [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
-- [Architecture](docs/architecture.md) - diagram, connectors, SharePoint Graph path
-- [Governance](docs/governance.md) - access, finance wall, writes, audit, honesty
-- [Auth stub](docs/auth-stub.md) - Entra SSO delegated flow, demo user switch
-- [Microsoft Graph connector](docs/graph-connector.md) - OneDrive and SharePoint demo path
-- [Chat clients](docs/chat-clients.md) - Cursor, Claude Desktop, ChatGPT
-- [Copilot path](docs/copilot-path.md) - documented, admin setup not done
-- [Demo questions](docs/demo-questions.md)
-- [Draft RFI and audit](docs/draft-rfi.md)
-- [Finance refusal](docs/finance-refusal.md)
-- [Feedback board](docs/feedback-board.md)
-- [Measurement dashboard](docs/measurement.md)
-- [Power Automate SLA flow](docs/power-automate-sla.md)
-- [Power Apps daily report form](docs/power-apps-daily-report.md)
-- [Pilot plan](docs/pilot-plan.md)
-- [Pilot proposal](docs/pilot-proposal.md)
-
-## Synthetic data
-
-Pier 12 Tower lives in `data/`. See `data/README.md`. Demo clock is 2026-12-19.
-
-Finance tables in `data/projects/pier-12-tower/finance/` are synthetic and restricted. `get_job_cost_summary` refuses non-approved users and does not return raw rows.
+The demo is built to show the work in the posting: connect AI to project documents, use MCP, keep writes behind human review, collect feedback, and measure tool use.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
   user[User in Cursor or Claude]
-  mcp[CCM Project Brain MCP server]
-  tools[Cited tools]
-  files[Synthetic Pier 12 Tower files]
-  pages[FastAPI pages]
+  mcpClient[MCP client]
+  server[CCM Project Brain MCP server]
+  api[FastAPI pages]
+  sharepoint[SharePoint connector]
+  procore[Procore connector]
+  finance[Finance connector]
+  flows[Allowlisted flow stub]
+  data[Synthetic Pier 12 Tower files]
+  audit[Audit log]
+  board[Feedback board]
+  measure[Measurement dashboard]
 
-  user --> mcp --> tools --> files
-  user --> pages --> tools
+  user --> mcpClient --> server
+  user --> api
+  server --> sharepoint
+  server --> procore
+  server --> finance
+  server --> flows
+  api --> server
+  sharepoint --> data
+  procore --> data
+  finance --> data
+  server --> audit
+  api --> board
+  api --> measure
+  audit --> measure
+  board --> measure
 ```
 
-Chat hosts call the local MCP server. Tools read synthetic SharePoint or Procore files through connector classes. FastAPI serves drafts, audit, feedback, measurement, and the daily report mock. Details: `docs/architecture.md`.
+1. The chat host starts `python -m ccm_brain serve` over MCP stdio.
+2. Tools call connector classes. Local mode reads the synthetic files. Graph mode reads the same files from OneDrive or SharePoint with a delegated user token.
+3. FastAPI wraps the same tools and serves drafts, audit, feedback, measurement, and the daily report mock.
+4. Every tool call is audit-logged.
 
-## SharePoint Graph path
+Source of truth: RFIs and submittals come from Procore-style records. Specs, drawings, deficiencies, and meetings come from SharePoint-like files.
 
-Production path: the user signs in with Entra ID, the MCP server calls Microsoft Graph with delegated permissions, and the AI sees only files that person can already open. No app-only god-mode access.
+More connector notes: [docs/architecture.md](docs/architecture.md). Access rules: [docs/governance.md](docs/governance.md).
 
-Demo path: local SharePoint-like folders, simulated Graph responses, and `CCM_DEMO_USER`. See `docs/auth-stub.md` and `docs/governance.md`.
+## Replicate the demo
 
-Optional live path: set `CCM_CONNECTOR=graph`, sign in with Microsoft, and read the same synthetic Pier 12 files from OneDrive or SharePoint. See `docs/graph-connector.md`. This still uses synthetic data. No CCM tenant is connected.
+You need Python 3.11 or newer.
 
-## Run locally
+### 1. Install
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 $env:PYTHONPATH = "src"
-python -m ccm_brain call get_open_rfis --overdue-only
-python -m ccm_brain chat-check
-python -m ccm_brain serve
-python -m ccm_brain call draft_rfi --question "What is the required parkade ramp slope, structural?" --discipline structural
-python -m ccm_brain api
-$env:CCM_DEMO_USER = "jordan.hale"
-python -m ccm_brain call get_job_cost_summary
-$env:CCM_DEMO_USER = "maya.chen"
-python -m ccm_brain call submit_feedback --tool-name get_open_rfis --rating 5 --comment "Cited overdue RFIs clearly."
-python -m ccm_brain measure
-python -m ccm_brain call trigger_flow --flow-name rfi_sla_reminder
-python -m ccm_brain demo-run
 ```
 
-Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`. Measurement: `http://127.0.0.1:8000/measurement`. Daily report mock: `http://127.0.0.1:8000/power-apps/daily-report`.
+On macOS or Linux, activate with `source .venv/bin/activate` and set `PYTHONPATH=src`.
 
-Uses per tool come from the audit log. Ratings come from feedback. Time saved is an estimate against a stated manual baseline and is labeled as synthetic demo numbers.
+### 2. Start the web app
 
-MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
+```powershell
+python -m ccm_brain api
+```
 
-Default demo user is `maya.chen`. Set `CCM_DEMO_USER=jordan.hale` to see the permission wall on project reads.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-## Power Platform design
+| Page | URL |
+| --- | --- |
+| Overview | `/` |
+| RFI drafts | `/drafts` |
+| Feedback | `/feedback` |
+| Measurement | `/measurement` |
+| Audit log | `/audit` |
+| Daily report mock | `/power-apps/daily-report` |
 
-V1 includes a Power Automate flow design for the RFI 48-hour SLA reminder, plus a trigger stub that refuses unknown flow names. See `docs/power-automate-sla.md`.
+### 3. Load MCP in Cursor
 
-V1 also includes a Power Apps daily report form design and an HTML mock at `http://127.0.0.1:8000/power-apps/daily-report`. See `docs/power-apps-daily-report.md`. This is not a shipped Power Apps app.
+1. Copy [docs/mcp.example.json](docs/mcp.example.json) to `.cursor/mcp.json`.
+2. Replace the Python path, `PYTHONPATH`, and project paths with the absolute paths on your machine.
+3. Reload Cursor, open MCP settings, and enable `ccm-project-brain`.
+4. Confirm the server is listed and the tools appear, including `search_project_documents` and `get_open_rfis`.
 
-## Chat
+Example config:
 
-V1 chat client for this demo: Cursor MCP, with Claude Desktop using the same stdio server. See `docs/chat-clients.md` and `docs/mcp.example.json`.
+```json
+{
+  "mcpServers": {
+    "ccm-project-brain": {
+      "command": "C:\\path\\to\\ccm-project-brain\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "ccm_brain", "serve"],
+      "env": {
+        "PYTHONPATH": "C:\\path\\to\\ccm-project-brain\\src",
+        "CCM_DEMO_USER": "maya.chen"
+      }
+    }
+  }
+}
+```
 
-Copilot federated connectors need a Copilot licence and tenant admin setup. That path is documented in `docs/copilot-path.md` and is not configured in this repo.
+To read the synthetic files from OneDrive, add `"CCM_CONNECTOR": "graph"` to that `env` block after Graph sign-in.
 
-## Honesty
+Claude Desktop can use the same stdio command. MCP Inspector can load the same server to call one tool at a time. Details: [docs/chat-clients.md](docs/chat-clients.md).
 
-- Synthetic Pier 12 Tower data only. No CCM tenant files.
+## What it does
+
+A person can ask project questions in Cursor or Claude, or open the local web pages.
+
+| Capability | How it shows up |
+| --- | --- |
+| Document search | Specs, contracts, permits, and drawings, with a source path |
+| Project records | Open RFIs, submittal status, deficiencies, meeting actions |
+| Human review | Draft RFI only. A person approves, edits, or rejects it |
+| Governance | Finance stays closed unless the demo user is approved |
+| Feedback and measurement | Chat and page feedback land on one board. Tool uses come from the audit log |
+
+Default data path is the local synthetic folders. An optional Microsoft Graph path can read the same Pier 12 files from the signed-in user's OneDrive or SharePoint.
+
+Then ask:
+
+1. What does the spec say about level 12 slab curing?
+2. Which RFIs are overdue and who owes the answer?
+
+More questions: [docs/demo-questions.md](docs/demo-questions.md).
+
+Search in chat uses natural language. The tool itself matches keywords in the files, then returns the matching text and the source path.
+
+## Optional: read the same files from OneDrive
+
+Local folders are enough to replicate the demo. To use Microsoft Graph:
+
+1. Register a public client app in Entra ID.
+2. Copy `.env.example` to `.env`, set `AZURE_CLIENT_ID`, and set `CCM_CONNECTOR=graph`.
+3. Sign in, upload the synthetic Pier 12 files, then start the app again.
+
+Full Graph steps: [docs/graph-connector.md](docs/graph-connector.md).
+
+A personal Microsoft account can use OneDrive. SharePoint site drives need a Microsoft 365 work or school tenant.
+
+## Demo users
+
+Default user is `maya.chen`. Set `CCM_DEMO_USER=jordan.hale` to see the permission wall on project reads. Finance summary stays available only for an approved user.
+
+## Data
+
+Pier 12 Tower lives in `data/`. Demo clock is 2026-12-19. See [data/README.md](data/README.md).
+
+## Documents
+
+- [Architecture](docs/architecture.md)
+- [Governance](docs/governance.md)
+- [Microsoft Graph connector](docs/graph-connector.md)
+- [Chat clients](docs/chat-clients.md)
+- [Demo questions](docs/demo-questions.md)
+- [Draft RFI and audit](docs/draft-rfi.md)
+- [Feedback board](docs/feedback-board.md)
+- [Measurement dashboard](docs/measurement.md)
+- [Detailed PRD](docs/PRD.md)
+- [Job description](docs/JD.md)
+- [Pilot plan](docs/pilot-plan.md)
+- [Pilot proposal](docs/pilot-proposal.md)
+
+## Notes
+
+- Synthetic Pier 12 Tower data only. No CCM data accessed.
 - Microsoft Graph, when enabled, reads those synthetic files from the signed-in user's OneDrive or SharePoint.
-- Finance is restricted and refused for non-approved users.
-- Copilot admin setup is not done.
-- The daily report page is a mock, not a shipped Power Apps app.
-- Blender MCP already exists as a separate tool. This repo does not build it and does not connect it in V1.
-
-## Next
-
-Merge slice 09 after the demo pack is checked. Do not start V2 until V1 is done.
+- Finance is restricted.
+- The daily report page is a design mock for Power Apps.
+- Copilot tenant setup is documented in [docs/copilot-path.md](docs/copilot-path.md) and is not configured here.
+- Blender MCP is a separate tool. This repo does not build it.
