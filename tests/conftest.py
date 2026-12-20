@@ -12,4 +12,5 @@ def isolated_runtime(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", db_path)
     monkeypatch.setattr(store, "RUNTIME_DIR", runtime)
     monkeypatch.setattr(store, "DB_PATH", db_path)
+    monkeypatch.setenv("CCM_CONNECTOR", "local")
     yield
