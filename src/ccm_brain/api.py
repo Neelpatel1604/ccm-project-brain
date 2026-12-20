@@ -2,7 +2,7 @@ from fastapi import FastAPI, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ccm_brain import tools
-from ccm_brain.store import list_audit, list_drafts
+from ccm_brain.store import feedback_by_status, list_audit, list_drafts
 
 app = FastAPI(
     title="CCM Project Brain",
@@ -54,6 +54,11 @@ def summarize_meeting(
     date: str = "2026-12-18",
 ) -> dict:
     return tools.summarize_meeting(project=project, date=date)
+
+
+@app.post("/tools/submit_feedback")
+def submit_feedback_api(tool: str, rating: int, comment: str) -> dict:
+    return tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="page")
 
 
 @app.get("/tools/get_job_cost_summary")
@@ -140,6 +145,58 @@ def audit_page() -> str:
         <tr><th>Timestamp</th><th>Who</th><th>Tool</th><th>Data returned</th></tr>
         {body}
       </table>
-      <p><a href="/drafts">Drafts</a></p>
+      <p><a href="/drafts">Drafts</a> | <a href="/feedback">Feedback board</a></p>
     </body></html>
     """
+
+
+@app.get("/feedback", response_class=HTMLResponse)
+def feedback_page() -> str:
+    columns = feedback_by_status()
+    labels = [
+        ("new", "New"),
+        ("triaged", "Triaged"),
+        ("in_progress", "In progress"),
+        ("shipped", "Shipped"),
+    ]
+    rendered = []
+    for key, title in labels:
+        cards = []
+        for entry in columns.get(key, []):
+            cards.append(
+                "<article>"
+                f"<strong>{entry['id']}</strong> {entry['tool']}<br>"
+                f"Rating: {entry['rating']}<br>"
+                f"{entry['comment']}<br>"
+                f"{entry['submitted_by']} via {entry['source']} on {entry['date']}"
+                "</article>"
+            )
+        rendered.append(
+            f"<section><h2>{title}</h2>{''.join(cards) or '<p>None</p>'}</section>"
+        )
+    return f"""
+    <html><body>
+      <h1>Feedback board</h1>
+      <p>Submit from this page or from chat. Both land here.</p>
+      <form method="post" action="/feedback">
+        <label>Tool <input name="tool" required></label>
+        <label>Rating <input name="rating" type="number" min="1" max="5" required></label>
+        <label>Comment <input name="comment" required></label>
+        <button type="submit">Submit feedback</button>
+      </form>
+      <div style="display:flex; gap:16px; align-items:flex-start;">
+        {''.join(rendered)}
+      </div>
+      <p><a href="/audit">Audit log</a></p>
+    </body></html>
+    """
+
+
+@app.post("/feedback")
+def feedback_submit(
+    tool: str = Form(...),
+    rating: int = Form(...),
+    comment: str = Form(...),
+) -> RedirectResponse:
+    tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="page")
+    return RedirectResponse("/feedback", status_code=303)
