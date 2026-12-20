@@ -1,0 +1,15 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "sharepoint",
+  "list": "Inspection log",
+  "inspections": [
+    {
+      "id": "INS-112",
+      "type": "structural",
+      "location": "Level 12",
+      "result": "hold",
+      "note": "Hold point from building permit BP-2026-4412. Close-in not released.",
+      "date": "2026-12-17"
+    }
+  ]
+}
