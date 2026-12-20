@@ -1,0 +1,30 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "sharepoint",
+  "list": "RFI log",
+  "mirror_of": "procore/rfis.json",
+  "note": "SharePoint mirror. Procore is the source of truth for RFIs.",
+  "rfis": [
+    {
+      "number": "RFI-014",
+      "question": "Confirm Level 12 slab edge downturn at grid 4.",
+      "ball_in_court": "Samira Patel, structural engineer",
+      "due_date": "2026-12-12",
+      "status": "open"
+    },
+    {
+      "number": "RFI-018",
+      "question": "Curtain wall embed layout at grid C conflicts with the steel shop drawing.",
+      "ball_in_court": "Noah Berger, architect",
+      "due_date": "2026-12-15",
+      "status": "open"
+    },
+    {
+      "number": "RFI-021",
+      "question": "Confirm parkade exhaust fan start setpoint.",
+      "ball_in_court": "Riley Cho, site supervisor",
+      "due_date": "2026-12-23",
+      "status": "open"
+    }
+  ]
+}
