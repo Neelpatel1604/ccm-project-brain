@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 05 finance refusal is on branch `v1/05-finance-refusal`. Feedback board is next.
+Status: V1 slice 06 feedback board is on branch `v1/06-feedback-board`. Measurement dashboard is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -18,6 +18,7 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Demo questions](docs/demo-questions.md)
 - [Draft RFI and audit](docs/draft-rfi.md)
 - [Finance refusal](docs/finance-refusal.md)
+- [Feedback board](docs/feedback-board.md)
 
 ## Synthetic data
 
@@ -39,9 +40,10 @@ python -m ccm_brain call draft_rfi --question "What is the required parkade ramp
 python -m ccm_brain api
 $env:CCM_DEMO_USER = "jordan.hale"
 python -m ccm_brain call get_job_cost_summary
+python -m ccm_brain call submit_feedback --tool-name get_open_rfis --rating 5 --comment "Cited overdue RFIs clearly."
 ```
 
-Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`.
+Draft review: `http://127.0.0.1:8000/drafts`. Audit log: `http://127.0.0.1:8000/audit`. Feedback board: `http://127.0.0.1:8000/feedback`.
 
 MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
 
