@@ -67,6 +67,31 @@ def submit_feedback_api(tool: str, rating: int, comment: str) -> dict:
     return tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="page")
 
 
+@app.post("/tools/trigger_flow")
+def trigger_flow_api(flow_name: str, project: str = "pier-12-tower") -> dict:
+    return tools.trigger_flow(flow_name=flow_name, project=project)
+
+
+@app.get("/power-apps/daily-report", response_class=HTMLResponse)
+def daily_report_mock() -> str:
+    return """
+    <html><body>
+      <h1>Daily report form mock</h1>
+      <p>Power Apps design mock for V1. This is not a shipped Power Apps app.</p>
+      <form>
+        <p><label>Project <input value="Pier 12 Tower" readonly></label></p>
+        <p><label>Date <input value="2026-12-19" readonly></label></p>
+        <p><label>Weather <input placeholder="Clear, 2 C"></label></p>
+        <p><label>Work completed <textarea rows="3" cols="40"></textarea></label></p>
+        <p><label>Labour on site <input></label></p>
+        <p><label>Photos <input type="file"></label></p>
+        <p><label>Notes <textarea rows="3" cols="40"></textarea></label></p>
+        <p><button type="button">Save draft for supervisor approval</button></p>
+      </form>
+    </body></html>
+    """
+
+
 @app.get("/tools/get_job_cost_summary")
 def get_job_cost_summary(project: str = "pier-12-tower") -> dict:
     return tools.get_job_cost_summary(project=project)
