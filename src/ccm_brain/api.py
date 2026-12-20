@@ -1,19 +1,103 @@
-from fastapi import FastAPI, Form, Query
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from ccm_brain import tools
+from ccm_brain.auth import get_user, known_user, set_request_user
+from ccm_brain.config import FEEDBACK_TOOL_LABELS, FEEDBACK_TOOLS
 from ccm_brain.measurement import snapshot
-from ccm_brain.store import feedback_by_status, list_audit, list_drafts
+from ccm_brain.store import feedback_by_status, list_audit, list_drafts, list_feedback
+from ccm_brain.ui import e, page, status_pill
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
     title="CCM Project Brain",
     description="Local FastAPI wrapper for the synthetic MCP tools.",
 )
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.middleware("http")
+async def demo_user_middleware(request: Request, call_next):
+    cookie_user = request.cookies.get("ccm_demo_user")
+    set_request_user(cookie_user if cookie_user and known_user(cookie_user) else None)
+    try:
+        return await call_next(request)
+    finally:
+        set_request_user(None)
+
+
+@app.post("/session/user")
+def switch_demo_user(user_id: str = Form(...), next: str = Form("/")) -> RedirectResponse:
+    target = next if next.startswith("/") else "/"
+    response = RedirectResponse(target, status_code=303)
+    if known_user(user_id):
+        response.set_cookie("ccm_demo_user", user_id, httponly=True, samesite="lax")
+    return response
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "honesty": "Synthetic data only. No CCM data accessed."}
+
+
+@app.get("/", response_class=HTMLResponse)
+def overview_page() -> str:
+    user = get_user()
+    rfis = tools.get_open_rfis(overdue_only=True)
+    finance = tools.get_job_cost_summary()
+    drafts = list_drafts()
+    pending = [row for row in drafts if row["status"] == "pending_approval"]
+    measure = snapshot()
+    feedback = list_feedback()
+
+    rfi_rows = []
+    if rfis.get("found"):
+        for row in rfis["data"]["rfis"]:
+            rfi_rows.append(
+                "<tr>"
+                f"<td>{e(row['number'])}</td>"
+                f"<td>{e(row['question'])}</td>"
+                f"<td>{e(row['ball_in_court'])}</td>"
+                f"<td>{e(row['due_date'])}</td>"
+                f"<td>{status_pill('overdue')}</td>"
+                "</tr>"
+            )
+        rfi_table = (
+            "<div class='table-wrap'><table>"
+            "<tr><th>RFI</th><th>Question</th><th>Ball in court</th><th>Due</th><th>Status</th></tr>"
+            f"{''.join(rfi_rows)}</table></div>"
+        )
+        citation = rfis["citations"][0]["path"] if rfis.get("citations") else ""
+        rfi_note = f"<p class='note'>Source: {e(citation)}</p>"
+    else:
+        rfi_table = f"<p>{e(rfis.get('message') or 'Not found')}</p>"
+        rfi_note = ""
+
+    body = f"""
+    <section class="grid stats">
+      <article class="card stat"><span class="muted">Overdue RFIs</span><strong>{len(rfis.get('data', {}).get('rfis', [])) if rfis.get('found') else 0}</strong></article>
+      <article class="card stat"><span class="muted">Pending drafts</span><strong>{len(pending)}</strong></article>
+      <article class="card stat"><span class="muted">Feedback rows</span><strong>{len(feedback)}</strong></article>
+      <article class="card stat"><span class="muted">Tool uses</span><strong>{measure['total_uses']}</strong></article>
+    </section>
+    <div class="section-head">
+      <h2>Overdue RFIs</h2>
+      <a href="/drafts">Review drafts</a>
+    </div>
+    {rfi_table}
+    {rfi_note}
+    <div class="section-head"><h2>Governance check</h2></div>
+    <article class="card">
+      <p>{e(finance.get('message'))}</p>
+      <p class="note">Signed in as {e(user['id'])}. Finance stays refused for non-approved users.</p>
+    </article>
+    """
+    return page("Overview", body, "/")
 
 
 @app.get("/tools/measurement")
@@ -74,22 +158,22 @@ def trigger_flow_api(flow_name: str, project: str = "pier-12-tower") -> dict:
 
 @app.get("/power-apps/daily-report", response_class=HTMLResponse)
 def daily_report_mock() -> str:
-    return """
-    <html><body>
-      <h1>Daily report form mock</h1>
+    body = """
+    <article class="card">
       <p>Power Apps design mock for V1. This is not a shipped Power Apps app.</p>
-      <form>
-        <p><label>Project <input value="Pier 12 Tower" readonly></label></p>
-        <p><label>Date <input value="2026-12-19" readonly></label></p>
-        <p><label>Weather <input placeholder="Clear, 2 C"></label></p>
-        <p><label>Work completed <textarea rows="3" cols="40"></textarea></label></p>
-        <p><label>Labour on site <input></label></p>
-        <p><label>Photos <input type="file"></label></p>
-        <p><label>Notes <textarea rows="3" cols="40"></textarea></label></p>
-        <p><button type="button">Save draft for supervisor approval</button></p>
+      <form class="stack daily-form">
+        <label>Project <input value="Pier 12 Tower" readonly></label>
+        <label>Date <input value="2026-12-19" readonly></label>
+        <label>Weather <input placeholder="Clear, 2 C"></label>
+        <label>Work completed <textarea rows="3"></textarea></label>
+        <label>Labour on site <input></label>
+        <label>Photos <input type="file"></label>
+        <label>Notes <textarea rows="3"></textarea></label>
+        <button type="button">Save draft for supervisor approval</button>
       </form>
-    </body></html>
+    </article>
     """
+    return page("Daily report form mock", body, "/power-apps/daily-report")
 
 
 @app.get("/tools/get_job_cost_summary")
@@ -113,35 +197,38 @@ def drafts_page() -> str:
     for draft in rows:
         items.append(
             f"""
-            <article>
-              <h2>{draft['id']} - {draft['status']}</h2>
-              <p>{draft['question']}</p>
-              <p>Discipline: {draft['discipline']} | Asked by: {draft['created_by']}</p>
-              <form method="post" action="/drafts/{draft['id']}/review">
-                <input type="hidden" name="decision" value="approve">
-                <button type="submit">Approve locally</button>
-              </form>
-              <form method="post" action="/drafts/{draft['id']}/review">
-                <input type="hidden" name="decision" value="reject">
-                <button type="submit">Reject</button>
-              </form>
-              <form method="post" action="/drafts/{draft['id']}/review">
-                <input type="hidden" name="decision" value="edit">
-                <input name="question" value="{draft['question']}">
-                <button type="submit">Save edit</button>
-              </form>
+            <article class="draft-card">
+              <div class="section-head">
+                <h2>{e(draft['id'])}</h2>
+                {status_pill(draft['status'])}
+              </div>
+              <p>{e(draft['question'])}</p>
+              <p class="note">Discipline: {e(draft['discipline'])} · Asked by: {e(draft['created_by'])}</p>
+              <div class="actions">
+                <div class="action-row">
+                  <form method="post" action="/drafts/{e(draft['id'])}/review">
+                    <input type="hidden" name="decision" value="approve">
+                    <button type="submit">Approve locally</button>
+                  </form>
+                  <form method="post" action="/drafts/{e(draft['id'])}/review">
+                    <input type="hidden" name="decision" value="reject">
+                    <button class="danger" type="submit">Reject</button>
+                  </form>
+                </div>
+                <form class="edit-row" method="post" action="/drafts/{e(draft['id'])}/review">
+                  <input type="hidden" name="decision" value="edit">
+                  <input name="question" value="{e(draft['question'])}">
+                  <button class="secondary" type="submit">Save edit</button>
+                </form>
+              </div>
             </article>
             """
         )
-    body = "".join(items) or "<p>No drafts yet.</p>"
-    return f"""
-    <html><body>
-      <h1>RFI drafts</h1>
-      <p>Approval is local only. Nothing is submitted to Procore or CCM.</p>
-      {body}
-      <p><a href="/audit">Audit log</a></p>
-    </body></html>
-    """
+    body = (
+        "<p class='note'>Approval is local only. Nothing is submitted to Procore or CCM.</p>"
+        + ("".join(items) or "<article class='card'><p>No drafts yet.</p></article>")
+    )
+    return page("RFI drafts", body, "/drafts")
 
 
 @app.post("/drafts/{draft_id}/review")
@@ -161,24 +248,23 @@ def audit_page() -> str:
     for row in rows:
         items.append(
             "<tr>"
-            f"<td>{row['timestamp']}</td>"
-            f"<td>{row['asked_by']}</td>"
-            f"<td>{row['tool']}</td>"
-            f"<td><pre>{row['data_returned'][:400]}</pre></td>"
+            f"<td class='nowrap'>{e(row['timestamp'])}</td>"
+            f"<td>{e(row['asked_by'])}</td>"
+            f"<td class='tool-name'>{e(row['tool'])}</td>"
+            f"<td>{_audit_cell(row['data_returned'])}</td>"
             "</tr>"
         )
-    body = "".join(items) or "<tr><td colspan='4'>No audit rows yet.</td></tr>"
-    return f"""
-    <html><body>
-      <h1>Audit log</h1>
-      <p>Who asked, which tool, what came back, timestamp.</p>
-      <table border="1" cellpadding="6">
+    body_rows = "".join(items) or "<tr><td colspan='4'>No audit rows yet.</td></tr>"
+    body = f"""
+    <p class="note">Who asked, which tool, what came back, timestamp.</p>
+    <div class="table-wrap">
+      <table>
         <tr><th>Timestamp</th><th>Who</th><th>Tool</th><th>Data returned</th></tr>
-        {body}
+        {body_rows}
       </table>
-      <p><a href="/drafts">Drafts</a> | <a href="/feedback">Feedback board</a></p>
-    </body></html>
+    </div>
     """
+    return page("Audit log", body, "/audit")
 
 
 @app.get("/feedback", response_class=HTMLResponse)
@@ -193,34 +279,60 @@ def feedback_page() -> str:
     rendered = []
     for key, title in labels:
         cards = []
-        for entry in columns.get(key, []):
+        entries = columns.get(key, [])
+        for entry in entries:
+            owner = entry.get("owner") or "Unassigned"
+            tool_label = FEEDBACK_TOOL_LABELS.get(entry["tool"], entry["tool"])
             cards.append(
-                "<article>"
-                f"<strong>{entry['id']}</strong> {entry['tool']}<br>"
-                f"Rating: {entry['rating']}<br>"
-                f"{entry['comment']}<br>"
-                f"{entry['submitted_by']} via {entry['source']} on {entry['date']}"
+                "<article class='feedback-card'>"
+                "<div class='card-top'>"
+                f"<strong>{e(entry['id'])}</strong> {status_pill(entry['status'])}"
+                "</div>"
+                f"<p class='tool-label'>{e(tool_label)}</p>"
+                f"<p class='tool-name'>{e(entry['tool'])}</p>"
+                f"<p class='stars' aria-label='Rating {e(entry['rating'])} of 5'>{_stars(int(entry['rating']))}</p>"
+                f"<p class='comment'>{e(entry['comment'])}</p>"
+                f"<p class='note'>{e(entry['submitted_by'])} via {e(entry['source'])}</p>"
+                f"<p class='note'>{e(entry['date'])} · {e(owner)}</p>"
                 "</article>"
             )
         rendered.append(
-            f"<section><h2>{title}</h2>{''.join(cards) or '<p>None</p>'}</section>"
+            f"<section class='column card column-{e(key)}'><h2>{e(title)} <span class='count'>{len(entries)}</span></h2>"
+            f"{''.join(cards) or '<p class=\"note\">None</p>'}</section>"
         )
-    return f"""
-    <html><body>
-      <h1>Feedback board</h1>
-      <p>Submit from this page or from chat. Both land here.</p>
-      <form method="post" action="/feedback">
-        <label>Tool <input name="tool" required></label>
-        <label>Rating <input name="rating" type="number" min="1" max="5" required></label>
-        <label>Comment <input name="comment" required></label>
+    tool_options = "".join(
+        f'<option value="{e(tool_id)}">{e(label)}</option>'
+        for tool_id, label in FEEDBACK_TOOLS
+    )
+    rating_options = "".join(
+        f'<option value="{score}">{score} / 5</option>' for score in range(5, 0, -1)
+    )
+    body = f"""
+    <p class="note">Submit from this page or from chat. Both land on this board.</p>
+    <article class="card feedback-form-card">
+      <h2>Submit feedback</h2>
+      <form class="feedback-form" method="post" action="/feedback">
+        <label>Tool
+          <select name="tool" required>
+            <option value="">Select a tool</option>
+            {tool_options}
+          </select>
+        </label>
+        <label>Rating
+          <select name="rating" required>
+            {rating_options}
+          </select>
+        </label>
+        <label class="comment-field">Comment
+          <textarea name="comment" rows="3" required placeholder="What did you try, and what happened?"></textarea>
+        </label>
         <button type="submit">Submit feedback</button>
       </form>
-      <div style="display:flex; gap:16px; align-items:flex-start;">
-        {''.join(rendered)}
-      </div>
-      <p><a href="/audit">Audit log</a> | <a href="/measurement">Measurement</a></p>
-    </body></html>
+    </article>
+    <div class="section-head"><h2>Board</h2></div>
+    <div class="board">{''.join(rendered)}</div>
     """
+    return page("Feedback board", body, "/feedback")
 
 
 @app.get("/measurement", response_class=HTMLResponse)
@@ -230,32 +342,35 @@ def measurement_page() -> str:
     for tool in data["tools"]:
         rows.append(
             "<tr>"
-            f"<td>{tool['tool']}</td>"
-            f"<td>{tool['uses']}</td>"
-            f"<td>{tool['unique_users']}</td>"
-            f"<td>{tool['manual_baseline_minutes']}</td>"
-            f"<td>{tool['tool_estimate_minutes']}</td>"
-            f"<td>{tool['time_saved_minutes_estimate']}</td>"
-            f"<td>{tool['average_rating']}</td>"
+            f"<td>{e(tool['tool'])}</td>"
+            f"<td>{e(tool['uses'])}</td>"
+            f"<td>{e(tool['unique_users'])}</td>"
+            f"<td>{e(tool['manual_baseline_minutes'])}</td>"
+            f"<td>{e(tool['tool_estimate_minutes'])}</td>"
+            f"<td>{e(tool['time_saved_minutes_estimate'])}</td>"
+            f"<td>{e(tool['average_rating'])}</td>"
             "</tr>"
         )
-    body = "".join(rows) or "<tr><td colspan='7'>No tool uses yet.</td></tr>"
-    return f"""
-    <html><body>
-      <h1>Measurement dashboard</h1>
-      <p>{data['honesty']}</p>
-      <p>Total uses: {data['total_uses']}. Estimated time saved: {data['total_time_saved_minutes_estimate']} minutes.</p>
-      <table border="1" cellpadding="6">
+    body_rows = "".join(rows) or "<tr><td colspan='7'>No tool uses yet.</td></tr>"
+    body = f"""
+    <p class="note">{e(data['honesty'])}</p>
+    <section class="grid stats">
+      <article class="card stat"><span class="muted">Total uses</span><strong>{e(data['total_uses'])}</strong></article>
+      <article class="card stat"><span class="muted">Minutes saved estimate</span><strong>{e(data['total_time_saved_minutes_estimate'])}</strong></article>
+    </section>
+    <div class="section-head"><h2>Uses by tool</h2></div>
+    <div class="table-wrap">
+      <table>
         <tr>
           <th>Tool</th><th>Uses</th><th>Unique users</th>
           <th>Manual baseline (min)</th><th>Tool estimate (min)</th>
           <th>Time saved estimate (min)</th><th>Average rating</th>
         </tr>
-        {body}
+        {body_rows}
       </table>
-      <p><a href="/feedback">Feedback board</a> | <a href="/audit">Audit log</a></p>
-    </body></html>
+    </div>
     """
+    return page("Measurement dashboard", body, "/measurement")
 
 
 @app.post("/feedback")
@@ -266,3 +381,21 @@ def feedback_submit(
 ) -> RedirectResponse:
     tools.submit_feedback(tool=tool, rating=rating, comment=comment, source="page")
     return RedirectResponse("/feedback", status_code=303)
+
+
+def _stars(rating: int) -> str:
+    filled = max(0, min(5, rating))
+    return ("★" * filled) + ("☆" * (5 - filled))
+
+
+def _audit_cell(raw: str) -> str:
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return f"<pre>{e(raw[:400])}</pre>"
+    message = payload.get("message") or ("Found" if payload.get("found") else "Not found")
+    pretty = json.dumps(payload, indent=2)
+    return (
+        f"<p class='audit-msg'>{e(message)}</p>"
+        f"<details><summary>Returned data</summary><pre>{e(pretty[:1600])}</pre></details>"
+    )
