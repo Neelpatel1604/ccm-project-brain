@@ -1,4 +1,4 @@
-"""Print the two-minute V1 demo beats for a screen recording."""
+"""Print the V1 demo beats for a local check."""
 
 from __future__ import annotations
 
