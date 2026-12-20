@@ -35,7 +35,7 @@ QUESTIONS = [
         "ask": "What is the status of spec section 05 12 00 submittals?",
         "tool": "get_submittal_status",
         "args": {"project": "pier-12-tower", "spec_section": "05 12 00"},
-        "note": "Draft RFI waits until slice 04. Submittal status is the fifth read stand-in.",
+        "note": "Submittal status is a V1 read question.",
     },
     {
         "id": "q4",
@@ -48,7 +48,7 @@ QUESTIONS = [
         "ask": "Which structural deficiencies are still open?",
         "tool": "get_deficiencies",
         "args": {"project": "pier-12-tower", "trade": "structural"},
-        "note": "Finance refusal waits until slice 05.",
+        "note": "Finance refusal is shown separately in the two-minute demo.",
     },
 ]
 
