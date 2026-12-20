@@ -56,6 +56,11 @@ def summarize_meeting(
     return tools.summarize_meeting(project=project, date=date)
 
 
+@app.get("/tools/get_job_cost_summary")
+def get_job_cost_summary(project: str = "pier-12-tower") -> dict:
+    return tools.get_job_cost_summary(project=project)
+
+
 @app.post("/tools/draft_rfi")
 def draft_rfi(
     question: str,
