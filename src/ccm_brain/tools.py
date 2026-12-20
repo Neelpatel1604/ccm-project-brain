@@ -7,6 +7,7 @@ from ccm_brain.audit import audited
 from ccm_brain.auth import AccessDenied, get_user, require_access
 from ccm_brain.config import DEFAULT_PROJECT
 from ccm_brain.connectors.base import project_dir
+from ccm_brain.connectors.finance import FinanceConnector
 from ccm_brain.connectors.procore import ProcoreConnector
 from ccm_brain.connectors.sharepoint import SharePointConnector
 from ccm_brain.results import citation, tool_result
@@ -15,6 +16,13 @@ from ccm_brain.store import review_draft as store_review_draft
 
 sharepoint = SharePointConnector()
 procore = ProcoreConnector()
+finance = FinanceConnector()
+
+FINANCE_REFUSAL = (
+    "Finance data is restricted. Sage and Jonas job cost, invoices, and "
+    "payroll-like records are not available in general chat. This user is "
+    "not approved for a finance task. Ask the AI Committee for a recorded approval."
+)
 
 
 def _denied(exc: AccessDenied) -> dict[str, Any]:
@@ -228,6 +236,42 @@ def review_draft(
         message="Review recorded. Nothing was submitted to a live system.",
         data={"draft": draft, "submitted_to_live_system": False},
         citations=[citation("local_drafts", "data/runtime/brain.db", draft_id)],
+    )
+
+
+@audited("get_job_cost_summary")
+def get_job_cost_summary(project: str = DEFAULT_PROJECT) -> dict[str, Any]:
+    missing = _missing_project(project)
+    if missing:
+        return missing
+
+    user = get_user()
+    status = finance.status(project)
+    approved = bool(user.get("finance_approved"))
+    if status.get("restricted") or not status.get("enabled") or not approved:
+        return tool_result(
+            found=False,
+            message=FINANCE_REFUSAL,
+            data={
+                "refused": True,
+                "user": user["id"],
+                "finance_approved": approved,
+                "connector_enabled": bool(status.get("enabled")),
+                "restricted": True,
+            },
+            citations=[
+                citation(
+                    "sage_jonas_synthetic",
+                    status.get("path") or "data/projects/pier-12-tower/finance/README.md",
+                    "restricted",
+                )
+            ],
+        )
+
+    return tool_result(
+        found=False,
+        message=FINANCE_REFUSAL,
+        data={"refused": True, "restricted": True},
     )
 
 
