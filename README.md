@@ -8,10 +8,10 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 
 ## Documents
 
-- [Detailed PRD](docs/PRD.md) — full product, no delivery timeline
-- [Job description](docs/JD.md) — posting text used for the proposal
-- [Product horizon](docs/PRD-horizon.md) — extra ideas not yet pulled into a version
-- [Build versions](docs/versions/README.md) — V1 through V9, plus small V1 slices
+- [Detailed PRD](docs/PRD.md) - full product, no delivery timeline
+- [Job description](docs/JD.md) - posting text used for the proposal
+- [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
+- [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
 
 ## Next
 
