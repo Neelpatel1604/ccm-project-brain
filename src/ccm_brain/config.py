@@ -1,0 +1,10 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT / "data"
+PROJECTS_DIR = DATA_DIR / "projects"
+USERS_PATH = DATA_DIR / "demo-users.json"
+DEFAULT_PROJECT = "pier-12-tower"
+DEFAULT_USER = "maya.chen"
+AS_OF = "2026-12-19"
+HONESTY = "Synthetic data only. No CCM data accessed."
