@@ -1,0 +1,18 @@
+{
+  "id": "pier-12-tower",
+  "name": "Pier 12 Tower",
+  "type": "synthetic_demo",
+  "location": "Fictional waterfront site, not a CCM project",
+  "as_of": "2026-12-19",
+  "honesty": "Synthetic data only. No CCM data accessed.",
+  "source_of_truth": {
+    "rfis": "procore",
+    "submittals": "procore",
+    "specs_contracts_permits": "sharepoint",
+    "drawings_register": "sharepoint",
+    "deficiencies": "sharepoint",
+    "meetings": "sharepoint",
+    "job_cost": "finance",
+    "clashes": "bim"
+  }
+}
