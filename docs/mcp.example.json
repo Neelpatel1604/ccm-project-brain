@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ccm-project-brain": {
+      "command": "C:\\Users\\patel\\Downloads\\side-projects\\ccm-project-brain\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "ccm_brain", "serve"],
+      "env": {
+        "PYTHONPATH": "C:\\Users\\patel\\Downloads\\side-projects\\ccm-project-brain\\src",
+        "CCM_DEMO_USER": "maya.chen"
+      }
+    }
+  }
+}
