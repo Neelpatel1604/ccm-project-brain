@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: PRD and version cuts stored. V1 is not built yet.
+Status: V1 slice 01 synthetic dataset is on branch `v1/01-dataset`. MCP server is not built yet.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -12,6 +12,10 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Job description](docs/JD.md) - posting text used for the proposal
 - [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
 - [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
+
+## Synthetic data
+
+Pier 12 Tower lives in `data/`. See `data/README.md`. Demo clock is 2026-12-19.
 
 ## Next
 
