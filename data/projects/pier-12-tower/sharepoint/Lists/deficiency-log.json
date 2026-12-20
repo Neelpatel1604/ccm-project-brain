@@ -1,0 +1,32 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "sharepoint",
+  "list": "Deficiency log",
+  "as_of": "2026-12-19",
+  "deficiencies": [
+    {
+      "id": "DEF-044",
+      "trade": "structural",
+      "location": "Level 12 grid 4",
+      "description": "Honeycomb at slab edge downturn, repair pending.",
+      "status": "open",
+      "ball_in_court": "concrete contractor"
+    },
+    {
+      "id": "DEF-047",
+      "trade": "mechanical",
+      "location": "Parkade P1",
+      "description": "Exhaust fan EF-2 not landing on the CO panel.",
+      "status": "open",
+      "ball_in_court": "mechanical contractor"
+    },
+    {
+      "id": "DEF-039",
+      "trade": "architectural",
+      "location": "Level 8 corridor",
+      "description": "Door 8-12 closer missing.",
+      "status": "closed",
+      "ball_in_court": "closed"
+    }
+  ]
+}
