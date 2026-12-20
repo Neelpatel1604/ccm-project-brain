@@ -5,7 +5,7 @@ from ccm_brain.demo_run import run_demo
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_demo_run_covers_two_minute_beats():
+def test_demo_run_covers_demo_beats():
     report = run_demo()
     ids = [beat["id"] for beat in report["beats"]]
     assert ids == [
@@ -29,7 +29,6 @@ def test_demo_pack_docs_stay_honest():
     architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
     governance = (ROOT / "docs" / "governance.md").read_text(encoding="utf-8")
     proposal = (ROOT / "docs" / "pilot-proposal.md").read_text(encoding="utf-8")
-    video = (ROOT / "docs" / "demo-video.md").read_text(encoding="utf-8")
     plan = (ROOT / "docs" / "pilot-plan.md").read_text(encoding="utf-8")
 
     assert "architecture diagram" in readme.lower() or "docs/architecture.md" in readme
@@ -39,10 +38,10 @@ def test_demo_pack_docs_stay_honest():
     assert "graph TD" in architecture or "flowchart TD" in architecture
     assert "delegated" in architecture.lower()
     assert "jordan.hale" in governance
-    assert "does not include a recorded video file" in video
     assert "Blender MCP" in proposal
     assert "2026-" not in plan
     assert "2026-" not in proposal
-    blob = "\n".join([readme, architecture, governance, proposal, video, plan]).lower()
+    assert not (ROOT / "docs" / "demo-video.md").exists()
+    blob = "\n".join([readme, architecture, governance, proposal, plan]).lower()
     assert "ccm data was accessed" not in blob
     assert "built blender mcp" not in blob
