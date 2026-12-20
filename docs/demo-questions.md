@@ -10,4 +10,4 @@ Ask these in Cursor or Claude after the MCP server is connected.
 
 Each answer should cite a source file. If a record is missing, the tool should say not found.
 
-The two-minute video also shows draft RFI approval, finance refusal, and chat feedback. See `docs/demo-video.md`.
+Also show draft RFI approval, finance refusal, and chat feedback onto the board. `python -m ccm_brain demo-run` checks those beats locally.
