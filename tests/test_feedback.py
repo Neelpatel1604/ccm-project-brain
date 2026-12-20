@@ -39,5 +39,9 @@ def test_page_feedback_lands_on_the_same_board():
     )
     assert response.status_code == 200
     assert "Action owners were easy to scan." in response.text
+    page = client.get("/feedback")
+    assert 'select name="tool"' in page.text
+    assert "get_open_rfis" in page.text
+    assert "Job cost summary" in page.text
     page_rows = [row for row in list_feedback() if row["source"] == "page"]
     assert any(row["comment"] == "Action owners were easy to scan." for row in page_rows)

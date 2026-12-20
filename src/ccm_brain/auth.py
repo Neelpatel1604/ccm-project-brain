@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+from contextvars import ContextVar
 from typing import Any
 
 from ccm_brain.config import DEFAULT_USER, USERS_PATH
+
+_REQUEST_USER: ContextVar[str | None] = ContextVar("ccm_request_user", default=None)
 
 
 class AccessDenied(Exception):
@@ -32,8 +35,20 @@ def load_users() -> list[dict[str, Any]]:
     return payload["users"]
 
 
+def set_request_user(user_id: str | None) -> None:
+    _REQUEST_USER.set(user_id)
+
+
+def known_user(user_id: str) -> bool:
+    return any(user["id"] == user_id for user in load_users())
+
+
 def get_user(user_id: str | None = None) -> dict[str, Any]:
-    wanted = user_id or os.environ.get("CCM_DEMO_USER", DEFAULT_USER)
+    wanted = (
+        user_id
+        or _REQUEST_USER.get()
+        or os.environ.get("CCM_DEMO_USER", DEFAULT_USER)
+    )
     for user in load_users():
         if user["id"] == wanted:
             return user
