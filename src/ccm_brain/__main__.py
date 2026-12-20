@@ -78,6 +78,8 @@ def _dispatch(args: argparse.Namespace) -> dict:
             question=args.question or "",
             discipline=args.discipline or "",
         )
+    if args.tool == "get_job_cost_summary":
+        return tools.get_job_cost_summary(project=args.project)
     if args.tool == "review_draft":
         return tools.review_draft(
             draft_id=args.draft_id or "",
