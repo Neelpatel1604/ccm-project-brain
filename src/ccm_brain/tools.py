@@ -363,6 +363,7 @@ def get_job_cost_summary(project: str = DEFAULT_PROJECT) -> dict[str, Any]:
 
 
 def _parse_meeting(text: str) -> dict[str, Any]:
+    text = text.replace("\r\n", "\n")
     decisions = _section_bullets(text, "Decisions")
     actions = _action_rows(text)
     return {
