@@ -1,0 +1,40 @@
+{
+  "project": "pier-12-tower",
+  "source_system": "bim_synthetic",
+  "as_of": "2026-12-19",
+  "note": "Synthetic clash table. Not a live Revit or Navisworks model.",
+  "clashes": [
+    {
+      "id": "CL-1204",
+      "level": "12",
+      "element": "Duct M-12-18",
+      "discipline": "mechanical",
+      "against": "Beam B12-4",
+      "status": "open"
+    },
+    {
+      "id": "CL-1209",
+      "level": "12",
+      "element": "Pipe P-12-07",
+      "discipline": "plumbing",
+      "against": "Cable tray T-12-2",
+      "status": "open"
+    },
+    {
+      "id": "CL-1211",
+      "level": "12",
+      "element": "Sprinkler S-12-03",
+      "discipline": "fire_protection",
+      "against": "Duct M-12-04",
+      "status": "resolved"
+    },
+    {
+      "id": "CL-0802",
+      "level": "8",
+      "element": "Duct M-08-02",
+      "discipline": "mechanical",
+      "against": "Beam B8-1",
+      "status": "open"
+    }
+  ]
+}

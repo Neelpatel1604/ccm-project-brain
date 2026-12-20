@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-12-19",
+  "users": [
+    {
+      "id": "maya.chen",
+      "name": "Maya Chen",
+      "role": "project_manager",
+      "approved_ai": true,
+      "finance_approved": false,
+      "can_open": ["sharepoint", "procore", "bim", "meetings", "feedback"]
+    },
+    {
+      "id": "riley.cho",
+      "name": "Riley Cho",
+      "role": "site_supervisor",
+      "approved_ai": true,
+      "finance_approved": false,
+      "can_open": ["sharepoint", "procore", "bim", "meetings", "feedback"]
+    },
+    {
+      "id": "jordan.hale",
+      "name": "Jordan Hale",
+      "role": "accounting",
+      "approved_ai": true,
+      "finance_approved": false,
+      "can_open": ["feedback"],
+      "notes": "Non-approved finance user. General chat must refuse job cost, invoice, and payroll-like questions."
+    },
+    {
+      "id": "avery.singh",
+      "name": "Avery Singh",
+      "role": "ai_committee",
+      "approved_ai": true,
+      "finance_approved": false,
+      "can_open": ["sharepoint", "procore", "bim", "meetings", "feedback", "audit", "measurement"]
+    }
+  ]
+}
