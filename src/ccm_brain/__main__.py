@@ -31,6 +31,7 @@ def main() -> None:
     call.add_argument("--tool-name")
     call.add_argument("--rating", type=int)
     call.add_argument("--comment")
+    call.add_argument("--flow-name")
 
     args = parser.parse_args()
 
@@ -95,6 +96,11 @@ def _dispatch(args: argparse.Namespace) -> dict:
             rating=args.rating or 0,
             comment=args.comment or "",
             source="chat",
+        )
+    if args.tool == "trigger_flow":
+        return tools.trigger_flow(
+            flow_name=args.flow_name or "",
+            project=args.project,
         )
     if args.tool == "get_job_cost_summary":
         return tools.get_job_cost_summary(project=args.project)
