@@ -2,7 +2,7 @@
 
 Proposal and demo project for Clark Construction Management (CCM), AI Developer Student Co-op.
 
-Status: V1 slice 01 synthetic dataset is on branch `v1/01-dataset`. MCP server is not built yet.
+Status: V1 slice 02 MCP read tools are on branch `v1/02-mcp-read-tools`. Chat connector testing is next.
 
 Synthetic data only. No CCM data accessed. This repository is a private working copy for the proposal. Work created on the actual placement belongs to CCM and is not posted publicly.
 
@@ -12,10 +12,27 @@ Synthetic data only. No CCM data accessed. This repository is a private working 
 - [Job description](docs/JD.md) - posting text used for the proposal
 - [Product horizon](docs/PRD-horizon.md) - extra ideas not yet pulled into a version
 - [Build versions](docs/versions/README.md) - V1 through V9, plus small V1 slices
+- [Auth stub](docs/auth-stub.md) - Entra SSO delegated flow, demo user switch
 
 ## Synthetic data
 
 Pier 12 Tower lives in `data/`. See `data/README.md`. Demo clock is 2026-12-19.
+
+## Run locally
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+$env:PYTHONPATH = "src"
+python -m ccm_brain call get_open_rfis --overdue-only
+python -m ccm_brain serve
+python -m ccm_brain api
+```
+
+MCP stdio is `python -m ccm_brain serve`. FastAPI health and tool wrappers are at `http://127.0.0.1:8000`.
+
+Default demo user is `maya.chen`. Set `CCM_DEMO_USER=jordan.hale` to see the permission wall on project reads.
 
 ## Next
 

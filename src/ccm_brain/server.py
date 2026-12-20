@@ -1,0 +1,62 @@
+from mcp.server import MCPServer
+
+from ccm_brain import tools
+
+mcp = MCPServer(
+    "ccm-project-brain",
+    instructions=(
+        "Synthetic CCM Project Brain demo. Cite sources. "
+        "If a record is missing, say not found. Do not guess. "
+        "No CCM data is connected."
+    ),
+)
+
+
+@mcp.tool()
+def search_project_documents(
+    query: str,
+    project: str = "pier-12-tower",
+    doc_type: str | None = None,
+) -> dict:
+    """Search specs, contracts, permits, and drawings. Returns excerpts and source citations."""
+    return tools.search_project_documents(project=project, query=query, doc_type=doc_type)
+
+
+@mcp.tool()
+def get_open_rfis(
+    project: str = "pier-12-tower",
+    overdue_only: bool = False,
+) -> dict:
+    """List open RFIs from Procore, the source of truth. Optional overdue filter."""
+    return tools.get_open_rfis(project=project, overdue_only=overdue_only)
+
+
+@mcp.tool()
+def get_submittal_status(
+    project: str = "pier-12-tower",
+    spec_section: str | None = None,
+) -> dict:
+    """Return submittal status and aging from Procore. Optional spec section filter."""
+    return tools.get_submittal_status(project=project, spec_section=spec_section)
+
+
+@mcp.tool()
+def get_deficiencies(
+    project: str = "pier-12-tower",
+    trade: str | None = None,
+) -> dict:
+    """List open deficiencies from the SharePoint log. Optional trade filter."""
+    return tools.get_deficiencies(project=project, trade=trade)
+
+
+@mcp.tool()
+def summarize_meeting(
+    project: str = "pier-12-tower",
+    date: str = "2026-12-18",
+) -> dict:
+    """Turn a meeting transcript into decisions and action items with owners and due dates."""
+    return tools.summarize_meeting(project=project, date=date)
+
+
+def run() -> None:
+    mcp.run()
