@@ -75,6 +75,12 @@ def submit_feedback(tool: str, rating: int, comment: str) -> dict:
 
 
 @mcp.tool()
+def trigger_flow(flow_name: str, project: str = "pier-12-tower") -> dict:
+    """Run an allowlisted Power Automate flow stub. Unknown flow names are refused."""
+    return tools.trigger_flow(flow_name=flow_name, project=project)
+
+
+@mcp.tool()
 def get_job_cost_summary(project: str = "pier-12-tower") -> dict:
     """Restricted finance tool. Refuses non-approved users and never returns raw rows."""
     return tools.get_job_cost_summary(project=project)
