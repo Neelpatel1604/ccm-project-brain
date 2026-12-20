@@ -68,5 +68,11 @@ def draft_rfi(
     return tools.draft_rfi(project=project, question=question, discipline=discipline)
 
 
+@mcp.tool()
+def get_job_cost_summary(project: str = "pier-12-tower") -> dict:
+    """Restricted finance tool. Refuses non-approved users and never returns raw rows."""
+    return tools.get_job_cost_summary(project=project)
+
+
 def run() -> None:
     mcp.run()
